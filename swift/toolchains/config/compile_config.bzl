@@ -45,6 +45,9 @@ load(
     "SWIFT_FEATURE_OPT_USES_WMO",
     "SWIFT_FEATURE_STRICT_MEMORY_SAFETY",
     "SWIFT_FEATURE_USE_C_MODULES",
+)
+load(
+    "@build_bazel_rules_swift//swift/internal:internal_feature_names.bzl",
     "SWIFT_FEATURE__COVERAGE",
     "SWIFT_FEATURE__DBG",
     "SWIFT_FEATURE__EMIT_SWIFTINTERFACE",

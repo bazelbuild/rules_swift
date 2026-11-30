@@ -36,6 +36,7 @@ bzl_library(
         ":action_config",
         "//swift/internal:action_names",
         "//swift/internal:feature_names",
+        "//swift/internal:internal_feature_names",
         "//swift/internal:optimization",
         "//swift/internal:package_specs",
         "@bazel_skylib//lib:types",

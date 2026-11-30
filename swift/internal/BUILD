@@ -88,6 +88,7 @@ bzl_library(
         ":explicit_module_map_file",
         ":feature_names",
         ":features",
+        ":internal_feature_names",
         ":module_maps",
         ":optimization",
         ":package_name",
@@ -108,6 +109,7 @@ bzl_library(
         ":actions",
         ":feature_names",
         ":features",
+        ":internal_feature_names",
         "@bazel_skylib//lib:paths",
         "@rules_cc//cc/common",
     ],
@@ -128,6 +130,7 @@ bzl_library(
     srcs = ["features.bzl"],
     deps = [
         ":feature_names",
+        ":internal_feature_names",
         ":package_specs",
         "@bazel_skylib//rules:common_settings",
         "@rules_cc//cc/common",
@@ -145,6 +148,11 @@ bzl_library(
         ":utils",
         "//swift:providers",
     ],
+)
+
+bzl_library(
+    name = "internal_feature_names",
+    srcs = ["internal_feature_names.bzl"],
 )
 
 bzl_library(
@@ -169,7 +177,7 @@ bzl_library(
     name = "optimization",
     srcs = ["optimization.bzl"],
     deps = [
-        ":feature_names",
+        ":internal_feature_names",
     ],
 )
 

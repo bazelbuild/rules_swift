@@ -15,7 +15,7 @@
 """Detection of various optimization settings."""
 
 load(
-    ":feature_names.bzl",
+    ":internal_feature_names.bzl",
     "SWIFT_FEATURE__NUM_THREADS_1_IN_SWIFTCOPTS",
     "SWIFT_FEATURE__OPT_IN_SWIFTCOPTS",
     "SWIFT_FEATURE__WMO_IN_SWIFTCOPTS",

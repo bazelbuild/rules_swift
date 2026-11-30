@@ -25,10 +25,13 @@ load(
 load(
     ":feature_names.bzl",
     "SWIFT_FEATURE_NO_EMBED_DEBUG_MODULE",
+)
+load(":features.bzl", "is_feature_enabled")
+load(
+    ":internal_feature_names.bzl",
     "SWIFT_FEATURE__DBG",
     "SWIFT_FEATURE__FASTBUILD",
 )
-load(":features.bzl", "is_feature_enabled")
 
 visibility("private")
 

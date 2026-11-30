@@ -15,6 +15,7 @@ bzl_library(
         "//swift/internal:attrs",
         "//swift/internal:feature_names",
         "//swift/internal:features",
+        "//swift/internal:internal_feature_names",
         "//swift/internal:optimization",
         "//swift/internal:providers",
         "//swift/internal:target_triples",

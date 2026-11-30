@@ -49,6 +49,17 @@ load(
     "SWIFT_FEATURE_LTO_THIN",
     "SWIFT_FEATURE_OPT_USES_CMO",
     "SWIFT_FEATURE_OPT_USES_WMO",
+)
+load(
+    ":features.bzl",
+    "are_all_features_enabled",
+    "get_cc_feature_configuration",
+    "is_feature_enabled",
+    "upcoming_and_experimental_features",
+    "warnings_as_errors_from_features",
+)
+load(
+    ":internal_feature_names.bzl",
     "SWIFT_FEATURE__DECLARE_SWIFTSOURCEINFO",
     "SWIFT_FEATURE__EMIT_SWIFTINTERFACE",
     "SWIFT_FEATURE__ENABLE_LIBRARY_EVOLUTION",
@@ -59,14 +70,6 @@ load(
     "SWIFT_FEATURE__SYSTEM_MODULE",
     "SWIFT_FEATURE__USE_EXPLICIT_SWIFT_MODULE_MAP",
     "SWIFT_FEATURE__WMO_IN_SWIFTCOPTS",
-)
-load(
-    ":features.bzl",
-    "are_all_features_enabled",
-    "get_cc_feature_configuration",
-    "is_feature_enabled",
-    "upcoming_and_experimental_features",
-    "warnings_as_errors_from_features",
 )
 load(":module_maps.bzl", "write_module_map")
 load(

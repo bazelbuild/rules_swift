@@ -20,13 +20,13 @@ load(
     "swift_library_rule_attrs",
 )
 load(
-    "@build_bazel_rules_swift//swift/internal:feature_names.bzl",
-    "SWIFT_FEATURE__EMIT_SWIFTINTERFACE",
-    "SWIFT_FEATURE__ENABLE_LIBRARY_EVOLUTION",
-)
-load(
     "@build_bazel_rules_swift//swift/internal:features.bzl",
     "check_internal_features",
+)
+load(
+    "@build_bazel_rules_swift//swift/internal:internal_feature_names.bzl",
+    "SWIFT_FEATURE__EMIT_SWIFTINTERFACE",
+    "SWIFT_FEATURE__ENABLE_LIBRARY_EVOLUTION",
 )
 load(
     "@build_bazel_rules_swift//swift/internal:providers.bzl",

@@ -20,13 +20,13 @@ load(
     "precompile_clang_module",
 )
 load(
-    "@build_bazel_rules_swift//swift/internal:feature_names.bzl",
-    "SWIFT_FEATURE__MODULE_MAP_HOME_IS_CWD",
-)
-load(
     "@build_bazel_rules_swift//swift/internal:features.bzl",
     "configure_features",
     "is_feature_enabled",
+)
+load(
+    "@build_bazel_rules_swift//swift/internal:internal_feature_names.bzl",
+    "SWIFT_FEATURE__MODULE_MAP_HOME_IS_CWD",
 )
 load(
     "@build_bazel_rules_swift//swift/internal:linking.bzl",

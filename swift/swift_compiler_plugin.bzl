@@ -23,7 +23,7 @@ load(
     "compile",
 )
 load(
-    "@build_bazel_rules_swift//swift/internal:feature_names.bzl",
+    "@build_bazel_rules_swift//swift/internal:internal_feature_names.bzl",
     "SWIFT_FEATURE__LAYERING_CHECK_ON_CODEGEN",
 )
 load(

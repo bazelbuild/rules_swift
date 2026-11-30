@@ -50,16 +50,19 @@ load(
     "@build_bazel_rules_swift//swift/internal:feature_names.bzl",
     "SWIFT_FEATURE_COMPILE_IN_PARALLEL",  # @unused
     "SWIFT_FEATURE_NO_EMBED_DEBUG_MODULE",
-    "SWIFT_FEATURE__MODULE_HOME_IS_CWD",
-    "SWIFT_FEATURE__MODULE_MAP_HOME_IS_CWD",
-    "SWIFT_FEATURE__STD_GNU2X",
-    "SWIFT_FEATURE__SUPPORTS_CONST_GATHER_PROTOCOLS_LIST",
-    "SWIFT_FEATURE__SUPPORTS_DEBUG_MODULE_PATH",
 )
 load(
     "@build_bazel_rules_swift//swift/internal:features.bzl",
     "default_features_for_toolchain",
     "features_for_build_modes",
+)
+load(
+    "@build_bazel_rules_swift//swift/internal:internal_feature_names.bzl",
+    "SWIFT_FEATURE__MODULE_HOME_IS_CWD",
+    "SWIFT_FEATURE__MODULE_MAP_HOME_IS_CWD",
+    "SWIFT_FEATURE__STD_GNU2X",
+    "SWIFT_FEATURE__SUPPORTS_CONST_GATHER_PROTOCOLS_LIST",
+    "SWIFT_FEATURE__SUPPORTS_DEBUG_MODULE_PATH",
 )
 load(
     "@build_bazel_rules_swift//swift/internal:optimization.bzl",
