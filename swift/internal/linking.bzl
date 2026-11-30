@@ -31,7 +31,6 @@ load(
 )
 load(":features.bzl", "configure_features", "get_cc_feature_configuration")
 load(":toolchain_utils.bzl", "SWIFT_TOOLCHAIN_TYPE")
-load(":utils.bzl", "get_swift_implicit_deps")
 
 visibility([
     "@build_bazel_rules_swift//swift/...",
@@ -197,13 +196,9 @@ def create_linking_context_from_compilation_outputs(
         context to be propagated by the caller's `CcInfo` provider and the
         artifact representing the library that was linked, respectively.
     """
-    _, implicit_cc_infos = get_swift_implicit_deps(
-        feature_configuration = feature_configuration,
-        swift_toolchain = toolchains.swift,
-    )
     extra_linking_contexts = [
         cc_info.linking_context
-        for cc_info in implicit_cc_infos
+        for cc_info in toolchains.swift.implicit_deps_providers.cc_infos
     ]
 
     debugging_linking_context = _create_embedded_debugging_linking_context(
@@ -417,13 +412,9 @@ def register_link_binary_action(
 
     # Collect linking contexts from any of the toolchain's implicit
     # dependencies.
-    _, implicit_cc_infos = get_swift_implicit_deps(
-        feature_configuration = feature_configuration,
-        swift_toolchain = toolchains.swift,
-    )
     linking_contexts.extend([
         cc_info.linking_context
-        for cc_info in implicit_cc_infos
+        for cc_info in toolchains.swift.implicit_deps_providers.cc_infos
     ])
 
     return cc_common.link(

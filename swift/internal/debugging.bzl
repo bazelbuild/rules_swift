@@ -24,9 +24,9 @@ load(
 )
 load(
     ":feature_names.bzl",
-    "SWIFT_FEATURE_DBG",
-    "SWIFT_FEATURE_FASTBUILD",
     "SWIFT_FEATURE_NO_EMBED_DEBUG_MODULE",
+    "SWIFT_FEATURE__DBG",
+    "SWIFT_FEATURE__FASTBUILD",
 )
 load(":features.bzl", "is_feature_enabled")
 
@@ -146,9 +146,9 @@ def _is_debugging(feature_configuration):
     return (
         is_feature_enabled(
             feature_configuration = feature_configuration,
-            feature_name = SWIFT_FEATURE_DBG,
+            feature_name = SWIFT_FEATURE__DBG,
         ) or is_feature_enabled(
             feature_configuration = feature_configuration,
-            feature_name = SWIFT_FEATURE_FASTBUILD,
+            feature_name = SWIFT_FEATURE__FASTBUILD,
         )
     )

@@ -54,7 +54,6 @@ _PARALLEL_COMPILE_FEATURES = [
 _WMO_FEATURES = [
     "swift.emit_c_module",
     "swift.use_c_modules",
-    "swift.opt",
     "swift.opt_uses_wmo",
     "-swift.compile_in_parallel",
 ]
@@ -100,12 +99,14 @@ parallel_compile_aspect_action_command_line_test = make_action_command_line_test
 
 wmo_action_command_line_test = make_action_command_line_test_rule(
     config_settings = {
+        "//command_line_option:compilation_mode": "opt",
         "//command_line_option:features": _WMO_FEATURES,
     },
 )
 
 wmo_aspect_action_command_line_test = make_action_command_line_test_rule(
     config_settings = {
+        "//command_line_option:compilation_mode": "opt",
         "//command_line_option:features": _WMO_FEATURES,
     },
     extra_target_under_test_aspects = [swift_clang_module_aspect],

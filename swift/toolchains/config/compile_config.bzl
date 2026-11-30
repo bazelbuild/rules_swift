@@ -29,29 +29,27 @@ load(
 load(
     "@build_bazel_rules_swift//swift/internal:feature_names.bzl",
     "SWIFT_FEATURE_CACHEABLE_SWIFTMODULES",
-    "SWIFT_FEATURE_DBG",
     "SWIFT_FEATURE_DISABLE_AVAILABILITY_CHECKING",
     "SWIFT_FEATURE_EMIT_C_MODULE",
     "SWIFT_FEATURE_ENABLE_BATCH_MODE",
     "SWIFT_FEATURE_ENABLE_TESTING",
     "SWIFT_FEATURE_ENABLE_V6",
     "SWIFT_FEATURE_EXPERIMENTAL_EMBEDDED",
-    "SWIFT_FEATURE_FASTBUILD",
     "SWIFT_FEATURE_LAYERING_CHECK_FOR_C_DEPS",
     "SWIFT_FEATURE_LAYERING_CHECK_SWIFT",
     "SWIFT_FEATURE_LTO_FULL",
     "SWIFT_FEATURE_LTO_THIN",
     "SWIFT_FEATURE_NO_ALLOCATIONS",
-    "SWIFT_FEATURE_OPT",
     "SWIFT_FEATURE_OPT_USES_CMO",
     "SWIFT_FEATURE_OPT_USES_OSIZE",
     "SWIFT_FEATURE_OPT_USES_WMO",
-    "SWIFT_FEATURE_STD_GNU2X",
     "SWIFT_FEATURE_STRICT_MEMORY_SAFETY",
     "SWIFT_FEATURE_USE_C_MODULES",
     "SWIFT_FEATURE__COVERAGE",
+    "SWIFT_FEATURE__DBG",
     "SWIFT_FEATURE__EMIT_SWIFTINTERFACE",
     "SWIFT_FEATURE__ENABLE_LIBRARY_EVOLUTION",
+    "SWIFT_FEATURE__FASTBUILD",
     "SWIFT_FEATURE__FILE_PREFIX_MAP",
     "SWIFT_FEATURE__FULL_DEBUG_INFO",
     "SWIFT_FEATURE__INTERNALIZE_AT_LINK",
@@ -60,7 +58,9 @@ load(
     "SWIFT_FEATURE__MODULE_MAP_HOME_IS_CWD",
     "SWIFT_FEATURE__NO_ASAN_VERSION_CHECK",
     "SWIFT_FEATURE__NUM_THREADS_1_IN_SWIFTCOPTS",
+    "SWIFT_FEATURE__OPT",
     "SWIFT_FEATURE__REWRITE_GENERATED_HEADER",
+    "SWIFT_FEATURE__STD_GNU2X",
     "SWIFT_FEATURE__SUPPORTS_CONST_GATHER_PROTOCOLS_LIST",
     "SWIFT_FEATURE__SUPPORTS_DEBUG_MODULE_PATH",
     "SWIFT_FEATURE__SYSTEM_MODULE",
@@ -290,12 +290,12 @@ def compile_action_configs(
         ActionConfigInfo(
             actions = all_compile_action_names(),
             configurators = [add_arg("-DDEBUG")],
-            features = [[SWIFT_FEATURE_DBG], [SWIFT_FEATURE_FASTBUILD]],
+            features = [[SWIFT_FEATURE__DBG], [SWIFT_FEATURE__FASTBUILD]],
         ),
         ActionConfigInfo(
             actions = all_compile_action_names(),
             configurators = [add_arg("-DNDEBUG")],
-            features = [SWIFT_FEATURE_OPT],
+            features = [SWIFT_FEATURE__OPT],
         ),
 
         # Set the optimization mode. For dbg/fastbuild, use `-O0`. For opt, use
@@ -306,14 +306,14 @@ def compile_action_configs(
                 SWIFT_ACTION_COMPILE_MODULE_INTERFACE,
             ],
             configurators = [add_arg("-Onone")],
-            features = [[SWIFT_FEATURE_DBG], [SWIFT_FEATURE_FASTBUILD]],
+            features = [[SWIFT_FEATURE__DBG], [SWIFT_FEATURE__FASTBUILD]],
         ),
         ActionConfigInfo(
             actions = all_compile_action_names() + [
                 SWIFT_ACTION_COMPILE_MODULE_INTERFACE,
             ],
             configurators = [add_arg("-O")],
-            features = [SWIFT_FEATURE_OPT],
+            features = [SWIFT_FEATURE__OPT],
             not_features = [SWIFT_FEATURE_OPT_USES_OSIZE],
         ),
         ActionConfigInfo(
@@ -321,7 +321,7 @@ def compile_action_configs(
                 SWIFT_ACTION_COMPILE_MODULE_INTERFACE,
             ],
             configurators = [add_arg("-Osize")],
-            features = [SWIFT_FEATURE_OPT, SWIFT_FEATURE_OPT_USES_OSIZE],
+            features = [SWIFT_FEATURE__OPT, SWIFT_FEATURE_OPT_USES_OSIZE],
         ),
         ActionConfigInfo(
             actions = all_compile_action_names(),
@@ -332,14 +332,14 @@ def compile_action_configs(
             ],
         ),
 
-        # Whole-module optimization is implied by `swift.opt` when
+        # Whole-module optimization is implied by `swift._opt` when
         # `swift.opt_uses_wmo` is enabled, and is required unconditionally by
         # Embedded Swift.
         ActionConfigInfo(
             actions = all_compile_action_names(),
             configurators = [add_arg("-whole-module-optimization")],
             features = [
-                [SWIFT_FEATURE_OPT, SWIFT_FEATURE_OPT_USES_WMO],
+                [SWIFT_FEATURE__OPT, SWIFT_FEATURE_OPT_USES_WMO],
                 [SWIFT_FEATURE_EXPERIMENTAL_EMBEDDED],
             ],
         ),
@@ -377,7 +377,7 @@ def compile_action_configs(
                 add_arg("-Xfrontend", "-no-serialize-debugging-options"),
             ],
             features = [
-                [SWIFT_FEATURE_OPT],
+                [SWIFT_FEATURE__OPT],
                 [SWIFT_FEATURE_CACHEABLE_SWIFTMODULES],
             ],
         ),
@@ -387,7 +387,7 @@ def compile_action_configs(
                 add_arg("-Xfrontend", "-serialize-debugging-options"),
             ],
             not_features = [
-                [SWIFT_FEATURE_OPT],
+                [SWIFT_FEATURE__OPT],
                 [SWIFT_FEATURE_CACHEABLE_SWIFTMODULES],
             ],
         ),
@@ -397,7 +397,7 @@ def compile_action_configs(
                 add_arg("-Xfrontend", "-prefix-serialized-debugging-options"),
             ],
             not_features = [
-                [SWIFT_FEATURE_OPT],
+                [SWIFT_FEATURE__OPT],
                 [SWIFT_FEATURE_CACHEABLE_SWIFTMODULES],
             ],
         ),
@@ -416,17 +416,17 @@ def compile_action_configs(
         ActionConfigInfo(
             actions = all_compile_action_names(),
             configurators = [add_arg("-g")],
-            features = [[SWIFT_FEATURE_DBG], [SWIFT_FEATURE__FULL_DEBUG_INFO]],
+            features = [[SWIFT_FEATURE__DBG], [SWIFT_FEATURE__FULL_DEBUG_INFO]],
         ),
         ActionConfigInfo(
             actions = [SWIFT_ACTION_PRECOMPILE_C_MODULE],
             configurators = [add_arg("-Xcc", "-gmodules")],
-            features = [[SWIFT_FEATURE_DBG], [SWIFT_FEATURE__FULL_DEBUG_INFO]],
+            features = [[SWIFT_FEATURE__DBG], [SWIFT_FEATURE__FULL_DEBUG_INFO]],
         ),
         ActionConfigInfo(
             actions = all_compile_action_names(),
             configurators = [add_arg("-gline-tables-only")],
-            features = [SWIFT_FEATURE_FASTBUILD],
+            features = [SWIFT_FEATURE__FASTBUILD],
             not_features = [SWIFT_FEATURE__FULL_DEBUG_INFO],
         ),
 
@@ -436,8 +436,8 @@ def compile_action_configs(
             actions = all_compile_action_names(),
             configurators = [_debug_module_path_configurator],
             features = [
-                [SWIFT_FEATURE__SUPPORTS_DEBUG_MODULE_PATH, SWIFT_FEATURE_DBG],
-                [SWIFT_FEATURE__SUPPORTS_DEBUG_MODULE_PATH, SWIFT_FEATURE_FASTBUILD],
+                [SWIFT_FEATURE__SUPPORTS_DEBUG_MODULE_PATH, SWIFT_FEATURE__DBG],
+                [SWIFT_FEATURE__SUPPORTS_DEBUG_MODULE_PATH, SWIFT_FEATURE__FASTBUILD],
                 [SWIFT_FEATURE__SUPPORTS_DEBUG_MODULE_PATH, SWIFT_FEATURE__FULL_DEBUG_INFO],
             ],
         ),
@@ -701,7 +701,7 @@ def compile_action_configs(
             # The compiler only generates these in debug builds, unless we pass
             # additional frontend flags. At the current time, we only want to
             # capture these for debug builds.
-            not_features = [SWIFT_FEATURE_OPT],
+            not_features = [SWIFT_FEATURE__OPT],
         ),
         ActionConfigInfo(
             actions = all_compile_action_names(),
@@ -792,7 +792,7 @@ def compile_action_configs(
                 SWIFT_ACTION_SYNTHESIZE_INTERFACE,
             ],
             configurators = [add_arg("-Xcc", "-std=gnu2x")],
-            features = [SWIFT_FEATURE_STD_GNU2X],
+            features = [SWIFT_FEATURE__STD_GNU2X],
         ),
     ])
 
@@ -829,7 +829,7 @@ def compile_action_configs(
         # Request batch mode if the compiler supports it. We only do this if the
         # user hasn't requested WMO in some fashion, because otherwise an
         # annoying warning message is emitted. At this level, we can disable the
-        # configurator if the `swift.opt` and `swift.opt_uses_wmo` features are
+        # configurator if the `swift._opt` and `swift.opt_uses_wmo` features are
         # both present. Inside the configurator, we also check the user compile
         # flags themselves, since some Swift users enable it there as a build
         # performance hack.
@@ -843,7 +843,7 @@ def compile_action_configs(
             configurators = [_batch_mode_configurator],
             features = [SWIFT_FEATURE_ENABLE_BATCH_MODE],
             not_features = [
-                [SWIFT_FEATURE_OPT, SWIFT_FEATURE_OPT_USES_WMO],
+                [SWIFT_FEATURE__OPT, SWIFT_FEATURE_OPT_USES_WMO],
                 [SWIFT_FEATURE__WMO_IN_SWIFTCOPTS],
                 [SWIFT_FEATURE_EXPERIMENTAL_EMBEDDED],
             ],
@@ -861,7 +861,7 @@ def compile_action_configs(
                 ),
             ],
             features = [
-                [SWIFT_FEATURE_OPT, SWIFT_FEATURE_OPT_USES_WMO],
+                [SWIFT_FEATURE__OPT, SWIFT_FEATURE_OPT_USES_WMO],
                 [SWIFT_FEATURE__WMO_IN_SWIFTCOPTS],
                 [SWIFT_FEATURE_EXPERIMENTAL_EMBEDDED],
             ],
@@ -877,7 +877,7 @@ def compile_action_configs(
                 ),
             ],
             not_features = [
-                [SWIFT_FEATURE_OPT, SWIFT_FEATURE_OPT_USES_WMO],
+                [SWIFT_FEATURE__OPT, SWIFT_FEATURE_OPT_USES_WMO],
                 [SWIFT_FEATURE__NUM_THREADS_1_IN_SWIFTCOPTS],
                 [SWIFT_FEATURE_EXPERIMENTAL_EMBEDDED],
             ],

@@ -212,7 +212,7 @@ def features_for_build_modes(ctx, cpp_fragment = None):
     unsupported_features = []
 
     compilation_mode = ctx.var["COMPILATION_MODE"]
-    requested_features.append("swift.{}".format(compilation_mode))
+    requested_features.append("swift._{}".format(compilation_mode))
     if compilation_mode in ("dbg", "fastbuild"):
         requested_features.append(SWIFT_FEATURE_ENABLE_TESTING)
 

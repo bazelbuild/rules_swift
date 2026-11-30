@@ -42,19 +42,19 @@ load(":explicit_module_map_file.bzl", "write_explicit_swift_module_map_file")
 load(
     ":feature_names.bzl",
     "SWIFT_FEATURE_COMPILE_IN_PARALLEL",
-    "SWIFT_FEATURE_DECLARE_SWIFTSOURCEINFO",
     "SWIFT_FEATURE_EMIT_C_MODULE",
     "SWIFT_FEATURE_EXPERIMENTAL_EMBEDDED",
     "SWIFT_FEATURE_LAYERING_CHECK_FOR_C_DEPS",
     "SWIFT_FEATURE_LAYERING_CHECK_SWIFT",
     "SWIFT_FEATURE_LTO_THIN",
-    "SWIFT_FEATURE_OPT",
     "SWIFT_FEATURE_OPT_USES_CMO",
     "SWIFT_FEATURE_OPT_USES_WMO",
+    "SWIFT_FEATURE__DECLARE_SWIFTSOURCEINFO",
     "SWIFT_FEATURE__EMIT_SWIFTINTERFACE",
     "SWIFT_FEATURE__ENABLE_LIBRARY_EVOLUTION",
     "SWIFT_FEATURE__MODULE_MAP_HOME_IS_CWD",
     "SWIFT_FEATURE__NUM_THREADS_1_IN_SWIFTCOPTS",
+    "SWIFT_FEATURE__OPT",
     "SWIFT_FEATURE__OPT_IN_SWIFTCOPTS",
     "SWIFT_FEATURE__SYSTEM_MODULE",
     "SWIFT_FEATURE__USE_EXPLICIT_SWIFT_MODULE_MAP",
@@ -81,8 +81,6 @@ load(
     ":utils.bzl",
     "compact",
     "compilation_context_for_explicit_module_compilation",
-    "get_clang_implicit_deps",
-    "get_swift_implicit_deps",
     "merge_compilation_contexts",
     "owner_relative_path",
     "struct_fields",
@@ -160,14 +158,10 @@ def compile_module_interface(
     )
     outputs = [swiftmodule_file]
 
-    implicit_swift_infos, implicit_cc_infos = get_swift_implicit_deps(
-        feature_configuration = feature_configuration,
-        swift_toolchain = toolchains.swift,
-    )
-    clang_implicit_swift_infos, clang_implicit_cc_infos = get_clang_implicit_deps(
-        feature_configuration = feature_configuration,
-        swift_toolchain = toolchains.swift,
-    )
+    implicit_swift_infos = toolchains.swift.implicit_deps_providers.swift_infos
+    implicit_cc_infos = toolchains.swift.implicit_deps_providers.cc_infos
+    clang_implicit_swift_infos = toolchains.swift.clang_implicit_deps_providers.swift_infos
+    clang_implicit_cc_infos = toolchains.swift.clang_implicit_deps_providers.cc_infos
     merged_compilation_context = merge_compilation_contexts(
         transitive_compilation_contexts = compilation_contexts + [
             cc_info.compilation_context
@@ -434,14 +428,10 @@ def compile(
         user_swift_infos = swift_infos + private_swift_infos,
     )
 
-    implicit_swift_infos, implicit_cc_infos = get_swift_implicit_deps(
-        feature_configuration = feature_configuration,
-        swift_toolchain = toolchains.swift,
-    )
-    clang_implicit_swift_infos, clang_implicit_cc_infos = get_clang_implicit_deps(
-        feature_configuration = feature_configuration,
-        swift_toolchain = toolchains.swift,
-    )
+    implicit_swift_infos = toolchains.swift.implicit_deps_providers.swift_infos
+    implicit_cc_infos = toolchains.swift.implicit_deps_providers.cc_infos
+    clang_implicit_swift_infos = toolchains.swift.clang_implicit_deps_providers.swift_infos
+    clang_implicit_cc_infos = toolchains.swift.clang_implicit_deps_providers.cc_infos
     all_swift_infos = (
         swift_infos_to_propagate + private_swift_infos + implicit_swift_infos
     )
@@ -825,7 +815,7 @@ def _should_plan_parallel_compilation(
             user_compile_flags = user_compile_flags,
         ) or are_all_features_enabled(
             feature_configuration = feature_configuration,
-            feature_names = [SWIFT_FEATURE_OPT, SWIFT_FEATURE_OPT_USES_WMO],
+            feature_names = [SWIFT_FEATURE__OPT, SWIFT_FEATURE_OPT_USES_WMO],
         ) or is_feature_enabled(
             feature_configuration = feature_configuration,
             feature_name = SWIFT_FEATURE__WMO_IN_SWIFTCOPTS,
@@ -850,7 +840,7 @@ def _should_plan_parallel_compilation(
             user_compile_flags = user_compile_flags,
         ) and not is_feature_enabled(
             feature_configuration = feature_configuration,
-            feature_name = SWIFT_FEATURE_OPT,
+            feature_name = SWIFT_FEATURE__OPT,
         ) and not is_feature_enabled(
             feature_configuration = feature_configuration,
             feature_name = SWIFT_FEATURE__OPT_IN_SWIFTCOPTS,
@@ -959,7 +949,7 @@ def _execute_compile_plan(
 
         if not is_feature_enabled(
             feature_configuration = feature_configuration,
-            feature_name = SWIFT_FEATURE_OPT,
+            feature_name = SWIFT_FEATURE__OPT,
         ):
             if len(batches) == 1:
                 macro_expansion_dir = actions.declare_directory(
@@ -1066,7 +1056,7 @@ def _plan_legacy_swift_compilation(
     """
     if not is_feature_enabled(
         feature_configuration = feature_configuration,
-        feature_name = SWIFT_FEATURE_OPT,
+        feature_name = SWIFT_FEATURE__OPT,
     ):
         macro_expansion_dir = actions.declare_directory(
             "{}.macro-expansions".format(target_name),
@@ -1487,10 +1477,8 @@ def _precompile_clang_module(
     )
 
     if not is_swift_generated_header:
-        implicit_swift_infos, implicit_cc_infos = get_clang_implicit_deps(
-            feature_configuration = feature_configuration,
-            swift_toolchain = toolchains.swift,
-        )
+        implicit_swift_infos = toolchains.swift.clang_implicit_deps_providers.swift_infos
+        implicit_cc_infos = toolchains.swift.clang_implicit_deps_providers.cc_infos
         cc_compilation_context = merge_compilation_contexts(
             direct_compilation_contexts = [cc_compilation_context],
             transitive_compilation_contexts = [
@@ -1863,7 +1851,7 @@ def _construct_compile_plan(
 
     if is_feature_enabled(
         feature_configuration = feature_configuration,
-        feature_name = SWIFT_FEATURE_DECLARE_SWIFTSOURCEINFO,
+        feature_name = SWIFT_FEATURE__DECLARE_SWIFTSOURCEINFO,
     ):
         swiftsourceinfo_file = actions.declare_file(
             "{}.swiftsourceinfo".format(target_name),
@@ -2294,7 +2282,7 @@ def _emitted_output_nature(feature_configuration, user_compile_flags):
         ) or
         are_all_features_enabled(
             feature_configuration = feature_configuration,
-            feature_names = [SWIFT_FEATURE_OPT, SWIFT_FEATURE_OPT_USES_WMO],
+            feature_names = [SWIFT_FEATURE__OPT, SWIFT_FEATURE_OPT_USES_WMO],
         ) or
         is_wmo_manually_requested(user_compile_flags)
     )

@@ -30,9 +30,9 @@ visibility([
 # of them will be enabled by the toolchain. (We define our own because we cannot
 # depend on the equivalent C++ features being enabled if the toolchain does not
 # require them for any of its behavior.)
-SWIFT_FEATURE_DBG = "swift.dbg"
-SWIFT_FEATURE_FASTBUILD = "swift.fastbuild"
-SWIFT_FEATURE_OPT = "swift.opt"
+SWIFT_FEATURE__DBG = "swift._dbg"
+SWIFT_FEATURE__FASTBUILD = "swift._fastbuild"
+SWIFT_FEATURE__OPT = "swift._opt"
 
 # If this feature is enabled, the toolchain should enable the features that are
 # available in Swift 6 language mode. If the toolchain supports
@@ -175,7 +175,7 @@ SWIFT_FEATURE__EMIT_SWIFTINTERFACE = "swift._emit_swiftinterface"
 # are non-deterministic: they contain absolute paths that are not remapped by
 # any of the existing compiler flags. Only enable this feature if such
 # non-determinism does not negatively impact you.
-SWIFT_FEATURE_DECLARE_SWIFTSOURCEINFO = "swift.declare_swiftsourceinfo"
+SWIFT_FEATURE__DECLARE_SWIFTSOURCEINFO = "swift._declare_swiftsourceinfo"
 
 # If enabled, the .swiftmodule file for the affected target will not be
 # embedded in debug info and propagated to the linker.
@@ -218,11 +218,6 @@ SWIFT_FEATURE_STRICT_MEMORY_SAFETY = "swift.strict_memory_safety"
 # files by registering separate actions for each.
 SWIFT_FEATURE_COMPILE_IN_PARALLEL = "swift.compile_in_parallel"
 
-# If enabled, the toolchain's implicit dependencies will not be used when
-# compiling Swift or Clang modules. This should only be used when building the
-# toolchain itself.
-SWIFT_FEATURE_NO_IMPLICIT_DEPS = "swift.no_implicit_deps"
-
 # If enabled, the Bazel label itself will be used as the module name for the
 # target. This is only supported by Swift 6.2 and above.
 SWIFT_FEATURE_LABEL_AS_MODULE_NAME = "swift.label_as_module_name"
@@ -245,12 +240,12 @@ SWIFT_FEATURE__SUPPORTS_DEBUG_MODULE_PATH = "swift._supports_debug_module_path"
 
 # If enabled, passes `-Xcc -std=gnu2x` to actions that invoke ClangImporter so
 # C and Objective-C headers are parsed in C23 (`gnu2x`) mode.
-SWIFT_FEATURE_STD_GNU2X = "swift.std_gnu2x"
+SWIFT_FEATURE__STD_GNU2X = "swift._std_gnu2x"
 
 # If enabled, adds coverage-guided fuzzing instrumentation during compilation
 # without linking a fuzzing engine runtime (matching `-sanitize=fuzzer-no-link`
 # semantics).
-SWIFT_FEATURE_FUZZER_NO_LINK = "swift.fuzzer_no_link"
+SWIFT_FEATURE__FUZZER_NO_LINK = "swift._fuzzer_no_link"
 
 # If enabled, emits LLVM bitcode for Full Link-Time Optimization
 # (`-lto=llvm-full`). If `swift.lto_thin` is also enabled, `swift.lto_thin`

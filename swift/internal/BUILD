@@ -154,7 +154,6 @@ bzl_library(
         ":debugging",
         ":features",
         ":toolchain_utils",
-        ":utils",
         "//swift:module_name",
         "//swift:providers",
         "@rules_cc//cc/common",
@@ -286,8 +285,6 @@ bzl_library(
     name = "utils",
     srcs = ["utils.bzl"],
     deps = [
-        ":feature_names",
-        ":features",
         "//swift:providers",
         "@bazel_skylib//lib:paths",
         "@rules_cc//cc/common",
