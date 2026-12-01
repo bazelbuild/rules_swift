@@ -37,12 +37,6 @@ visibility([
 # Swift 6 features even before switching to a Swift 6 compiler.
 SWIFT_FEATURE_ENABLE_V6 = "swift.enable_v6"
 
-# If enabled, C and Objective-C libraries that are direct or transitive
-# dependencies of a Swift library will emit explicit precompiled modules that
-# are compatible with Swift's ClangImporter and propagate them up the build
-# graph.
-SWIFT_FEATURE_EMIT_C_MODULE = "swift.emit_c_module"
-
 # If enabled, when compiling an explicit C or Objectve-C module, every header
 # included by the module being compiled must belong to one of the modules listed
 # in its dependencies. This is ignored for system modules.
@@ -51,13 +45,6 @@ SWIFT_FEATURE_LAYERING_CHECK_FOR_C_DEPS = "swift.layering_check_for_c_deps"
 # If enabled, an error will be emitted when compiling Swift code if it imports
 # any module that is not listed among the direct dependencies of the target.
 SWIFT_FEATURE_LAYERING_CHECK_SWIFT = "swift.layering_check_swift"
-
-# If enabled, Swift compilation actions will use batch mode by passing
-# `-enable-batch-mode` to `swiftc`. This is a new compilation mode as of
-# Swift 4.2 that is intended to speed up non-incremental non-WMO builds by
-# invoking a smaller number of frontend processes and passing them batches of
-# source files.
-SWIFT_FEATURE_ENABLE_BATCH_MODE = "swift.enable_batch_mode"
 
 # If enabled, Swift compilation actions will pass the `-enable-testing` flag
 # that modifies visibility controls to let a module be imported with the
@@ -94,11 +81,6 @@ SWIFT_FEATURE_OPT_USES_OSIZE = "swift.opt_uses_osize"
 # an `exec` configuration under the presumption that build speed is more
 # important than runtime performance for build tools.
 SWIFT_FEATURE_OPT_USES_CMO = "swift.opt_uses_cmo"
-
-# If enabled, Swift compiler invocations will use precompiled modules from
-# dependencies instead of module maps and headers, if those dependencies provide
-# them.
-SWIFT_FEATURE_USE_C_MODULES = "swift.use_c_modules"
 
 # If enabled, builds using the "dbg" compilation mode will explicitly disable
 # swiftc from producing swiftmodules containing embedded file paths, which are

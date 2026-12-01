@@ -29,6 +29,16 @@ swift_library(
 )
 
 swift_library(
+    name = "simple_implicit_modules",
+    srcs = ["Empty.swift"],
+    features = [
+        "swift.compile_in_parallel",
+        "-swift._use_c_modules",
+    ],
+    tags = FIXTURE_TAGS,
+)
+
+swift_library(
     name = "simple_with_debug_module_path",
     srcs = ["Empty.swift"],
     features = [

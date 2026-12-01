@@ -30,8 +30,6 @@ load(
     "@build_bazel_rules_swift//swift/internal:feature_names.bzl",
     "SWIFT_FEATURE_CACHEABLE_SWIFTMODULES",
     "SWIFT_FEATURE_DISABLE_AVAILABILITY_CHECKING",
-    "SWIFT_FEATURE_EMIT_C_MODULE",
-    "SWIFT_FEATURE_ENABLE_BATCH_MODE",
     "SWIFT_FEATURE_ENABLE_TESTING",
     "SWIFT_FEATURE_ENABLE_V6",
     "SWIFT_FEATURE_EXPERIMENTAL_EMBEDDED",
@@ -45,13 +43,14 @@ load(
     "SWIFT_FEATURE_OPT_USES_OSIZE",
     "SWIFT_FEATURE_OPT_USES_WMO",
     "SWIFT_FEATURE_STRICT_MEMORY_SAFETY",
-    "SWIFT_FEATURE_USE_C_MODULES",
 )
 load(
     "@build_bazel_rules_swift//swift/internal:internal_feature_names.bzl",
     "SWIFT_FEATURE__COVERAGE",
     "SWIFT_FEATURE__DBG",
+    "SWIFT_FEATURE__EMIT_C_MODULE",
     "SWIFT_FEATURE__EMIT_SWIFTINTERFACE",
+    "SWIFT_FEATURE__ENABLE_BATCH_MODE",
     "SWIFT_FEATURE__ENABLE_LIBRARY_EVOLUTION",
     "SWIFT_FEATURE__FASTBUILD",
     "SWIFT_FEATURE__FILE_PREFIX_MAP",
@@ -68,6 +67,7 @@ load(
     "SWIFT_FEATURE__SUPPORTS_CONST_GATHER_PROTOCOLS_LIST",
     "SWIFT_FEATURE__SUPPORTS_DEBUG_MODULE_PATH",
     "SWIFT_FEATURE__SYSTEM_MODULE",
+    "SWIFT_FEATURE__USE_C_MODULES",
     "SWIFT_FEATURE__USE_EXPLICIT_SWIFT_MODULE_MAP",
     "SWIFT_FEATURE__WMO_IN_SWIFTCOPTS",
 )
@@ -553,8 +553,8 @@ def compile_action_configs(
                 add_arg("-Xcc", "."),
             ],
             features = [[
-                SWIFT_FEATURE_EMIT_C_MODULE,
-                SWIFT_FEATURE_USE_C_MODULES,
+                SWIFT_FEATURE__EMIT_C_MODULE,
+                SWIFT_FEATURE__USE_C_MODULES,
                 SWIFT_FEATURE__MODULE_HOME_IS_CWD,
             ]],
         ),
@@ -571,8 +571,8 @@ def compile_action_configs(
                 add_arg("-Xcc", "-fmodule-file-home-is-cwd"),
             ],
             features = [[
-                SWIFT_FEATURE_EMIT_C_MODULE,
-                SWIFT_FEATURE_USE_C_MODULES,
+                SWIFT_FEATURE__EMIT_C_MODULE,
+                SWIFT_FEATURE__USE_C_MODULES,
                 SWIFT_FEATURE__MODULE_HOME_IS_CWD,
             ]],
         ),
@@ -601,7 +601,7 @@ def compile_action_configs(
             configurators = [
                 add_arg("-Xwrapped-swift=-ephemeral-module-cache"),
             ],
-            not_features = [SWIFT_FEATURE_USE_C_MODULES],
+            not_features = [SWIFT_FEATURE__USE_C_MODULES],
         ),
         # When using C modules, disable the implicit search for module map files
         # because all of them, including system dependencies, will be provided
@@ -614,7 +614,7 @@ def compile_action_configs(
                 SWIFT_ACTION_SYNTHESIZE_INTERFACE,
             ],
             configurators = [add_arg("-Xcc", "-fno-implicit-module-maps")],
-            features = [SWIFT_FEATURE_USE_C_MODULES],
+            features = [SWIFT_FEATURE__USE_C_MODULES],
         ),
         # When using C modules, disable the implicit module cache.
         ActionConfigInfo(
@@ -625,7 +625,7 @@ def compile_action_configs(
                 SWIFT_ACTION_SYNTHESIZE_INTERFACE,
             ],
             configurators = [add_arg("-Xcc", "-fno-implicit-modules")],
-            features = [SWIFT_FEATURE_USE_C_MODULES],
+            features = [SWIFT_FEATURE__USE_C_MODULES],
         ),
         ActionConfigInfo(
             actions = [SWIFT_ACTION_PRECOMPILE_C_MODULE],
@@ -785,7 +785,7 @@ def compile_action_configs(
                 SWIFT_ACTION_SYNTHESIZE_INTERFACE,
             ],
             configurators = [_dependencies_clang_modules_configurator],
-            features = [SWIFT_FEATURE_USE_C_MODULES],
+            features = [SWIFT_FEATURE__USE_C_MODULES],
         ),
         ActionConfigInfo(
             actions = all_compile_action_names() + [
@@ -795,7 +795,7 @@ def compile_action_configs(
                 SWIFT_ACTION_SYNTHESIZE_INTERFACE,
             ],
             configurators = [_dependencies_clang_modulemaps_configurator],
-            not_features = [SWIFT_FEATURE_USE_C_MODULES],
+            not_features = [SWIFT_FEATURE__USE_C_MODULES],
         ),
         ActionConfigInfo(
             actions = all_compile_action_names() + [
@@ -819,7 +819,7 @@ def compile_action_configs(
                 SWIFT_ACTION_PRECOMPILE_C_MODULE,
             ],
             configurators = [_dependencies_clang_modules_configurator],
-            features = [SWIFT_FEATURE_USE_C_MODULES],
+            features = [SWIFT_FEATURE__USE_C_MODULES],
         ))
 
     #### Various other Swift compilation flags
@@ -854,7 +854,7 @@ def compile_action_configs(
                 SWIFT_ACTION_COMPILE,
             ],
             configurators = [_batch_mode_configurator],
-            features = [SWIFT_FEATURE_ENABLE_BATCH_MODE],
+            features = [SWIFT_FEATURE__ENABLE_BATCH_MODE],
             not_features = [
                 [SWIFT_FEATURE__OPT, SWIFT_FEATURE_OPT_USES_WMO],
                 [SWIFT_FEATURE__WMO_IN_SWIFTCOPTS],

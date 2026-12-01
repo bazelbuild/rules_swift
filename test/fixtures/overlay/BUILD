@@ -58,6 +58,24 @@ cc_library(
     deps = [":cc_dep"],
 )
 
+swift_overlay(
+    name = "overlay_implicit_modules",
+    srcs = ["Empty.swift"],
+    features = ["-swift._use_c_modules"],
+    private_deps = [":private_dep"],
+    tags = FIXTURE_TAGS,
+    deps = [":public_dep"],
+)
+
+cc_library(
+    name = "cc_with_overlay_implicit_modules",
+    hdrs = ["header.h"],
+    aspect_hints = [":overlay_implicit_modules"],
+    features = ["-swift._use_c_modules"],
+    tags = FIXTURE_TAGS,
+    deps = [":cc_dep"],
+)
+
 forward_swift_info_from_swift_clang_module_aspect(
     name = "cc_with_overlay_swift_info",
     target = ":cc_with_overlay",
@@ -68,6 +86,14 @@ swift_library(
     srcs = ["Empty.swift"],
     tags = FIXTURE_TAGS,
     deps = [":cc_with_overlay"],
+)
+
+swift_library(
+    name = "downstream_of_overlay_implicit_modules",
+    srcs = ["Empty.swift"],
+    features = ["-swift._use_c_modules"],
+    tags = FIXTURE_TAGS,
+    deps = [":cc_with_overlay_implicit_modules"],
 )
 
 swift_interop_hint(
@@ -89,6 +115,24 @@ cc_library(
         ":custom_module_hint",
         ":custom_overlay",
     ],
+    tags = FIXTURE_TAGS,
+)
+
+swift_overlay(
+    name = "custom_overlay_implicit_modules",
+    srcs = ["Empty.swift"],
+    features = ["-swift._use_c_modules"],
+    tags = FIXTURE_TAGS,
+)
+
+cc_library(
+    name = "cc_with_custom_module_and_overlay_implicit_modules",
+    hdrs = ["header.h"],
+    aspect_hints = [
+        ":custom_module_hint",
+        ":custom_overlay_implicit_modules",
+    ],
+    features = ["-swift._use_c_modules"],
     tags = FIXTURE_TAGS,
 )
 
@@ -168,18 +212,4 @@ cc_library(
 forward_swift_info_from_swift_clang_module_aspect(
     name = "cc_with_evolution_overlay_swift_info",
     target = ":cc_with_evolution_overlay",
-)
-
-swift_overlay(
-    name = "invalid_internal_feature_overlay",
-    srcs = ["Empty.swift"],
-    features = ["swift._coverage"],
-    tags = FIXTURE_TAGS,
-)
-
-swift_overlay(
-    name = "invalid_disabled_internal_feature_overlay",
-    srcs = ["Empty.swift"],
-    features = ["-swift._file_prefix_map"],
-    tags = FIXTURE_TAGS,
 )

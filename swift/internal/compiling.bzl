@@ -42,7 +42,6 @@ load(":explicit_module_map_file.bzl", "write_explicit_swift_module_map_file")
 load(
     ":feature_names.bzl",
     "SWIFT_FEATURE_COMPILE_IN_PARALLEL",
-    "SWIFT_FEATURE_EMIT_C_MODULE",
     "SWIFT_FEATURE_EXPERIMENTAL_EMBEDDED",
     "SWIFT_FEATURE_LAYERING_CHECK_FOR_C_DEPS",
     "SWIFT_FEATURE_LAYERING_CHECK_SWIFT",
@@ -61,6 +60,7 @@ load(
 load(
     ":internal_feature_names.bzl",
     "SWIFT_FEATURE__DECLARE_SWIFTSOURCEINFO",
+    "SWIFT_FEATURE__EMIT_C_MODULE",
     "SWIFT_FEATURE__EMIT_SWIFTINTERFACE",
     "SWIFT_FEATURE__ENABLE_LIBRARY_EVOLUTION",
     "SWIFT_FEATURE__MODULE_MAP_HOME_IS_CWD",
@@ -1471,7 +1471,7 @@ def _precompile_clang_module(
         return None
     if not is_feature_enabled(
         feature_configuration = feature_configuration,
-        feature_name = SWIFT_FEATURE_EMIT_C_MODULE,
+        feature_name = SWIFT_FEATURE__EMIT_C_MODULE,
     ):
         return None
 

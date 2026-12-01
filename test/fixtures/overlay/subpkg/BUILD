@@ -18,3 +18,17 @@ swift_overlay(
     srcs = ["Empty.swift"],
     tags = FIXTURE_TAGS,
 )
+
+swift_overlay(
+    name = "invalid_internal_feature_overlay",
+    srcs = ["Empty.swift"],
+    features = ["swift._coverage"],
+    tags = FIXTURE_TAGS,
+)
+
+swift_overlay(
+    name = "invalid_disabled_internal_feature_overlay",
+    srcs = ["Empty.swift"],
+    features = ["-swift._file_prefix_map"],
+    tags = FIXTURE_TAGS,
+)

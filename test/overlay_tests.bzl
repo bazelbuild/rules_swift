@@ -35,25 +35,18 @@ load(
 visibility("private")
 
 _EXPLICIT_MODULES_FEATURES = [
-    "swift.emit_c_module",
-    "swift.use_c_modules",
     "-swift.compile_in_parallel",
 ]
 
 _IMPLICIT_MODULES_FEATURES = [
-    "-swift.use_c_modules",
     "-swift.compile_in_parallel",
 ]
 
 _PARALLEL_COMPILE_FEATURES = [
-    "swift.emit_c_module",
-    "swift.use_c_modules",
     "swift.compile_in_parallel",
 ]
 
 _WMO_FEATURES = [
-    "swift.emit_c_module",
-    "swift.use_c_modules",
     "swift.opt_uses_wmo",
     "-swift.compile_in_parallel",
 ]
@@ -145,19 +138,21 @@ def overlay_test_suite(name, tags = []):
     all_tags = [name] + tags
 
     for mode_name, mode in COMPILATION_MODES.items():
+        fixture_suffix = "_implicit_modules" if mode_name == "implicit_modules" else ""
+        cc_with_overlay_target = "cc_with_overlay{}".format(fixture_suffix)
         expected_overlay_inputs = [
-            "test/fixtures/overlay/cc_with_overlay.swift.modulemap",
+            "test/fixtures/overlay/{}.swift.modulemap".format(cc_with_overlay_target),
             "test/fixtures/overlay/public_dep.swiftmodule",
             "test/fixtures/overlay/private_dep.swiftmodule",
             "*",
         ]
         if mode_name == "implicit_modules":
             expected_overlay_inputs.append(
-                "-test/fixtures/overlay/cc_with_overlay.swift.pcm",
+                "-test/fixtures/overlay/{}.swift.pcm".format(cc_with_overlay_target),
             )
         else:
             expected_overlay_inputs.append(
-                "test/fixtures/overlay/cc_with_overlay.swift.pcm",
+                "test/fixtures/overlay/{}.swift.pcm".format(cc_with_overlay_target),
             )
 
         # Verify that the overlay compile action registered on the `cc_library`
@@ -170,14 +165,14 @@ def overlay_test_suite(name, tags = []):
             name = "{}_{}_overlay_compile".format(name, mode_name),
             expected_argv = [
                 "-module-name",
-                "test_fixtures_overlay_cc_with_overlay",
+                "test_fixtures_overlay_{}".format(cc_with_overlay_target),
                 "-import-underlying-module",
                 "-parse-as-library",
             ],
             expected_inputs = expected_overlay_inputs,
             mnemonic = mode.mnemonic,
             tags = all_tags,
-            target_under_test = "@build_bazel_rules_swift//test/fixtures/overlay:cc_with_overlay",
+            target_under_test = "@build_bazel_rules_swift//test/fixtures/overlay:{}".format(cc_with_overlay_target),
         )
 
         # Verify that a downstream `swift_library` depending on a `cc_library`
@@ -187,14 +182,14 @@ def overlay_test_suite(name, tags = []):
         mode.action_command_line_test(
             name = "{}_{}_downstream_compile_inputs".format(name, mode_name),
             expected_inputs = [
-                "test/fixtures/overlay/overlay.swiftmodule",
+                "test/fixtures/overlay/overlay{}.swiftmodule".format(fixture_suffix),
                 "test/fixtures/overlay/public_dep.swiftmodule",
                 "-test/fixtures/overlay/private_dep.swiftmodule",
                 "*",
             ],
             mnemonic = mode.mnemonic,
             tags = all_tags,
-            target_under_test = "@build_bazel_rules_swift//test/fixtures/overlay:downstream_of_overlay",
+            target_under_test = "@build_bazel_rules_swift//test/fixtures/overlay:downstream_of_overlay{}".format(fixture_suffix),
         )
 
         # Verify that when a `cc_library` combines `swift_interop_hint` (setting
@@ -209,7 +204,7 @@ def overlay_test_suite(name, tags = []):
             ],
             mnemonic = mode.mnemonic,
             tags = all_tags,
-            target_under_test = "@build_bazel_rules_swift//test/fixtures/overlay:cc_with_custom_module_and_overlay",
+            target_under_test = "@build_bazel_rules_swift//test/fixtures/overlay:cc_with_custom_module_and_overlay{}".format(fixture_suffix),
         )
 
     # Verify that the `SwiftInfo` produced by `swift_clang_module_aspect` on a
@@ -328,7 +323,7 @@ def overlay_test_suite(name, tags = []):
             "and cannot be set directly on target"
         ),
         tags = all_tags,
-        target_under_test = "@build_bazel_rules_swift//test/fixtures/overlay:invalid_internal_feature_overlay",
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/overlay/subpkg:invalid_internal_feature_overlay",
     )
 
     analysis_failure_test(
@@ -338,7 +333,7 @@ def overlay_test_suite(name, tags = []):
             "feature and cannot be set directly on target"
         ),
         tags = all_tags,
-        target_under_test = "@build_bazel_rules_swift//test/fixtures/overlay:invalid_disabled_internal_feature_overlay",
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/overlay/subpkg:invalid_disabled_internal_feature_overlay",
     )
 
     # Verify that `library_evolution = True` on a `swift_overlay` enables

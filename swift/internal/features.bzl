@@ -18,7 +18,6 @@ load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
 load(
     ":feature_names.bzl",
-    "SWIFT_FEATURE_ENABLE_BATCH_MODE",
     "SWIFT_FEATURE_ENABLE_TESTING",
     "SWIFT_FEATURE_EXPERIMENTAL_EMBEDDED",
     "SWIFT_FEATURE_FASTBUILD_DEBUG_INFO",
@@ -28,6 +27,7 @@ load(
 load(
     ":internal_feature_names.bzl",
     "SWIFT_FEATURE__COVERAGE",
+    "SWIFT_FEATURE__ENABLE_BATCH_MODE",
     "SWIFT_FEATURE__FILE_PREFIX_MAP",
     "SWIFT_FEATURE__FULL_DEBUG_INFO",
     "SWIFT_FEATURE__INTERNALIZE_AT_LINK",
@@ -43,7 +43,9 @@ visibility([
 _INTERNAL_FEATURE_TEST_PACKAGES = [
     "test/fixtures/debug_settings",
     "test/fixtures/layering_check",
+    "test/fixtures/local_defines",
     "test/fixtures/module_interface",
+    "test/fixtures/overlay",
     "test/fixtures/parallel_compilation",
 ]
 
@@ -285,7 +287,7 @@ def default_features_for_toolchain(ctx, target_triple):
 
     # Common features we turn on regardless of target.
     features = [
-        SWIFT_FEATURE_ENABLE_BATCH_MODE,
+        SWIFT_FEATURE__ENABLE_BATCH_MODE,
         SWIFT_FEATURE__FILE_PREFIX_MAP,
         SWIFT_FEATURE__INTERNALIZE_AT_LINK,
         SWIFT_FEATURE_LAYERING_CHECK_SWIFT,

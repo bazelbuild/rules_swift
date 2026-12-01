@@ -55,6 +55,19 @@ swift_library(
 )
 
 swift_library(
+    name = "mixed_lib_with_local_defines_implicit_modules",
+    srcs = [
+        "mixed_lib.h",
+        "mixed_lib.m",
+        "mixed_lib.swift",
+    ],
+    defines = ["PROPAGATED_BAR"],
+    features = ["-swift._use_c_modules"],
+    local_defines = ["LOCAL_FOO"],
+    tags = FIXTURE_TAGS,
+)
+
+swift_library(
     name = "mixed_lib_dependent",
     srcs = [
         "dependent.m",
@@ -74,6 +87,19 @@ swift_library(
     ],
     hdrs = ["mixed_c_lib.h"],
     defines = ["PROPAGATED_BAR"],
+    local_defines = ["LOCAL_FOO"],
+    tags = FIXTURE_TAGS,
+)
+
+swift_library(
+    name = "mixed_c_lib_with_local_defines_implicit_modules",
+    srcs = [
+        "mixed_c_lib.c",
+        "mixed_c_lib.swift",
+    ],
+    hdrs = ["mixed_c_lib.h"],
+    defines = ["PROPAGATED_BAR"],
+    features = ["-swift._use_c_modules"],
     local_defines = ["LOCAL_FOO"],
     tags = FIXTURE_TAGS,
 )

@@ -42,6 +42,12 @@ SWIFT_FEATURE__COVERAGE = "swift._coverage"
 # Xcode 14 or newer.
 SWIFT_FEATURE__FILE_PREFIX_MAP = "swift._file_prefix_map"
 
+# If enabled, C and Objective-C libraries that are direct or transitive
+# dependencies of a Swift library will emit explicit precompiled modules that
+# are compatible with Swift's ClangImporter and propagate them up the build
+# graph.
+SWIFT_FEATURE__EMIT_C_MODULE = "swift._emit_c_module"
+
 # If enabled, the layering check will be performed during the
 # `SwiftCompileCodegen` action (specifically the first batch) instead of the
 # `SwiftCompileModule` action. This is necessary for targets like terminal
@@ -51,6 +57,13 @@ SWIFT_FEATURE__LAYERING_CHECK_ON_CODEGEN = "swift._layering_check_on_codegen"
 
 # If enabled, the C or Objective-C target should be compiled as a system module.
 SWIFT_FEATURE__SYSTEM_MODULE = "swift._system_module"
+
+# If enabled, Swift compilation actions will use batch mode by passing
+# `-enable-batch-mode` to `swiftc`. This is a new compilation mode as of
+# Swift 4.2 that is intended to speed up non-incremental non-WMO builds by
+# invoking a smaller number of frontend processes and passing them batches of
+# source files.
+SWIFT_FEATURE__ENABLE_BATCH_MODE = "swift._enable_batch_mode"
 
 # If enabled, full debug info should be generated instead of line-tables-only.
 # This is required when dSYMs are requested via the `--apple_generate_dsym` flag
@@ -80,6 +93,11 @@ SWIFT_FEATURE__NO_ASAN_VERSION_CHECK = "swift._no_asan_version_check"
 # that tool will be invoked after compilation to rewrite the generated header in
 # place.
 SWIFT_FEATURE__REWRITE_GENERATED_HEADER = "swift._rewrite_generated_header"
+
+# If enabled, Swift compiler invocations will use precompiled modules from
+# dependencies instead of module maps and headers, if those dependencies provide
+# them.
+SWIFT_FEATURE__USE_C_MODULES = "swift._use_c_modules"
 
 # If enabled, Swift modules for dependencies will be passed to the compiler
 # using a JSON file instead of `-I` search paths.

@@ -21,7 +21,6 @@ swift_library(
     ],
     features = [
         "swift.compile_in_parallel",
-        "swift.enable_batch_mode",
     ],
     tags = FIXTURE_TAGS,
 )
@@ -34,7 +33,6 @@ swift_library(
     ],
     features = [
         "swift.compile_in_parallel",
-        "swift.enable_batch_mode",
         "swift.experimental.Embedded",
         "swift.opt_uses_wmo",
     ],

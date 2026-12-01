@@ -103,7 +103,7 @@ swift_library(
     srcs = ["Empty.swift"],
     features = [
         "-swift.compile_in_parallel",
-        "swift.enable_batch_mode",
+        "swift._enable_batch_mode",
     ],
     tags = FIXTURE_TAGS,
 )

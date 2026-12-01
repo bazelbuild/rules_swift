@@ -33,13 +33,6 @@ mac_action_command_line_test = make_action_command_line_test_rule(
     },
 )
 
-mac_implicit_modules_action_command_line_test = make_action_command_line_test_rule(
-    config_settings = {
-        "//command_line_option:features": ["-swift.use_c_modules"],
-        "//command_line_option:platforms": "//buildenv/platforms/apple:darwin_arm64",
-    },
-)
-
 mac_provider_test = make_provider_test_rule(
     config_settings = {
         "//command_line_option:platforms": "//buildenv/platforms/apple:darwin_arm64",
@@ -48,13 +41,6 @@ mac_provider_test = make_provider_test_rule(
 
 linux_action_command_line_test = make_action_command_line_test_rule(
     config_settings = {
-        "//command_line_option:platforms": "//buildenv/platforms/linux:x86_64",
-    },
-)
-
-linux_implicit_modules_action_command_line_test = make_action_command_line_test_rule(
-    config_settings = {
-        "//command_line_option:features": ["-swift.use_c_modules"],
         "//command_line_option:platforms": "//buildenv/platforms/linux:x86_64",
     },
 )
@@ -202,7 +188,7 @@ def local_defines_test_suite(name, tags = []):
         target_under_test = "@build_bazel_rules_swift//test/fixtures/local_defines:mixed_lib_with_local_defines",
     )
 
-    mac_implicit_modules_action_command_line_test(
+    mac_action_command_line_test(
         name = "{}_mixed_target_implicit_modules_swift".format(name),
         expected_argv = [
             "-DLOCAL_FOO",
@@ -210,14 +196,14 @@ def local_defines_test_suite(name, tags = []):
             "-import-underlying-module",
         ],
         expected_inputs = [
-            "mixed_lib_with_local_defines.swift.modulemap",
-            "-mixed_lib_with_local_defines.swift.pcm",
+            "mixed_lib_with_local_defines_implicit_modules.swift.modulemap",
+            "-mixed_lib_with_local_defines_implicit_modules.swift.pcm",
             "mixed_lib.h",
             "*",
         ],
         mnemonic = "SwiftCompile",
         tags = all_tags,
-        target_under_test = "@build_bazel_rules_swift//test/fixtures/local_defines:mixed_lib_with_local_defines",
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/local_defines:mixed_lib_with_local_defines_implicit_modules",
     )
 
     mac_action_command_line_test(
@@ -301,7 +287,7 @@ def local_defines_test_suite(name, tags = []):
         target_under_test = "@build_bazel_rules_swift//test/fixtures/local_defines:mixed_c_lib_with_local_defines",
     )
 
-    linux_implicit_modules_action_command_line_test(
+    linux_action_command_line_test(
         name = "{}_mixed_c_target_implicit_modules_swift".format(name),
         expected_argv = [
             "-DLOCAL_FOO",
@@ -309,14 +295,14 @@ def local_defines_test_suite(name, tags = []):
             "-import-underlying-module",
         ],
         expected_inputs = [
-            "mixed_c_lib_with_local_defines.swift.modulemap",
-            "-mixed_c_lib_with_local_defines.swift.pcm",
+            "mixed_c_lib_with_local_defines_implicit_modules.swift.modulemap",
+            "-mixed_c_lib_with_local_defines_implicit_modules.swift.pcm",
             "mixed_c_lib.h",
             "*",
         ],
         mnemonic = "SwiftCompileModule",
         tags = all_tags,
-        target_under_test = "@build_bazel_rules_swift//test/fixtures/local_defines:mixed_c_lib_with_local_defines",
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/local_defines:mixed_c_lib_with_local_defines_implicit_modules",
     )
 
     linux_action_command_line_test(
