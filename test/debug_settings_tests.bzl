@@ -58,9 +58,39 @@ FASTBUILD_CONFIG_SETTINGS = {
     "//command_line_option:compilation_mode": "fastbuild",
 }
 
+FASTBUILD_DEBUG_INFO_CONFIG_SETTINGS = {
+    "//command_line_option:compilation_mode": "fastbuild",
+    "//command_line_option:features": [
+        "swift.fastbuild_debug_info",
+    ],
+}
+
+FASTBUILD_NO_DEBUG_INFO_CONFIG_SETTINGS = {
+    "//command_line_option:compilation_mode": "fastbuild",
+    "//command_line_option:features": [
+        "-swift.fastbuild_debug_info",
+    ],
+}
+
+FASTBUILD_ASAN_CONFIG_SETTINGS = {
+    "//command_line_option:compilation_mode": "fastbuild",
+    "//command_line_option:features": [
+        "asan",
+        "-swift.fastbuild_debug_info",
+    ],
+}
+
 FASTBUILD_EMBED_MODULE_CONFIG_SETTINGS = {
     "//command_line_option:compilation_mode": "fastbuild",
     "//command_line_option:features": [
+        "-swift.no_embed_debug_module",
+    ],
+}
+
+FASTBUILD_DEBUG_INFO_EMBED_MODULE_CONFIG_SETTINGS = {
+    "//command_line_option:compilation_mode": "fastbuild",
+    "//command_line_option:features": [
+        "swift.fastbuild_debug_info",
         "-swift.no_embed_debug_module",
     ],
 }
@@ -118,12 +148,32 @@ fastbuild_action_command_line_test = make_action_command_line_test_rule(
     config_settings = FASTBUILD_CONFIG_SETTINGS,
 )
 
+fastbuild_debug_info_action_command_line_test = make_action_command_line_test_rule(
+    config_settings = FASTBUILD_DEBUG_INFO_CONFIG_SETTINGS,
+)
+
+fastbuild_no_debug_info_action_command_line_test = make_action_command_line_test_rule(
+    config_settings = FASTBUILD_NO_DEBUG_INFO_CONFIG_SETTINGS,
+)
+
+fastbuild_asan_action_command_line_test = make_action_command_line_test_rule(
+    config_settings = FASTBUILD_ASAN_CONFIG_SETTINGS,
+)
+
 fastbuild_embed_module_action_command_line_test = make_action_command_line_test_rule(
     config_settings = FASTBUILD_EMBED_MODULE_CONFIG_SETTINGS,
 )
 
 fastbuild_embed_module_provider_test = make_provider_test_rule(
     config_settings = FASTBUILD_EMBED_MODULE_CONFIG_SETTINGS,
+)
+
+fastbuild_debug_info_embed_module_action_command_line_test = make_action_command_line_test_rule(
+    config_settings = FASTBUILD_DEBUG_INFO_EMBED_MODULE_CONFIG_SETTINGS,
+)
+
+fastbuild_debug_info_embed_module_provider_test = make_provider_test_rule(
+    config_settings = FASTBUILD_DEBUG_INFO_EMBED_MODULE_CONFIG_SETTINGS,
 )
 
 fastbuild_full_di_action_command_line_test = make_action_command_line_test_rule(
@@ -196,10 +246,46 @@ def debug_settings_test_suite(name, tags = []):
         target_under_test = "@build_bazel_rules_swift//test/fixtures/debug_settings:simple",
     )
 
-    # Verify that `-c fastbuild` builds serialize debugging options, remap
-    # paths, and have other appropriate debug flags.
+    # Verify that `-c fastbuild` builds serialize debugging options and remap
+    # paths, omitting `-gline-tables-only` by default on Apple platforms while
+    # retaining it on non-Apple platforms.
     fastbuild_action_command_line_test(
         name = "{}_fastbuild_build".format(name),
+        expected_argv = select({
+            "@build_bazel_apple_support//constraints:apple": [
+                "-DDEBUG",
+                "-Xfrontend -serialize-debugging-options",
+                "-Xwrapped-swift=-file-prefix-pwd-is-dot",
+            ],
+            "//conditions:default": [
+                "-DDEBUG",
+                "-Xfrontend -serialize-debugging-options",
+                "-Xwrapped-swift=-file-prefix-pwd-is-dot",
+                "-gline-tables-only",
+            ],
+        }),
+        not_expected_argv = select({
+            "@build_bazel_apple_support//constraints:apple": [
+                "-DNDEBUG",
+                "-Xfrontend -no-serialize-debugging-options",
+                "-g",
+                "-gline-tables-only",
+            ],
+            "//conditions:default": [
+                "-DNDEBUG",
+                "-Xfrontend -no-serialize-debugging-options",
+                "-g",
+            ],
+        }),
+        mnemonic = "SwiftCompileModule",
+        tags = all_tags,
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/debug_settings:simple",
+    )
+
+    # Verify that enabling `swift.fastbuild_debug_info` emits
+    # `-gline-tables-only` on all platforms (including Apple).
+    fastbuild_debug_info_action_command_line_test(
+        name = "{}_fastbuild_with_debug_info_build".format(name),
         expected_argv = [
             "-DDEBUG",
             "-Xfrontend -serialize-debugging-options",
@@ -209,6 +295,43 @@ def debug_settings_test_suite(name, tags = []):
         not_expected_argv = [
             "-DNDEBUG",
             "-Xfrontend -no-serialize-debugging-options",
+            "-g",
+        ],
+        mnemonic = "SwiftCompileModule",
+        tags = all_tags,
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/debug_settings:simple",
+    )
+
+    # Verify that disabling `swift.fastbuild_debug_info` omits
+    # `-gline-tables-only` on all platforms (including non-Apple).
+    fastbuild_no_debug_info_action_command_line_test(
+        name = "{}_fastbuild_without_debug_info_build".format(name),
+        expected_argv = [
+            "-DDEBUG",
+            "-Xfrontend -serialize-debugging-options",
+            "-Xwrapped-swift=-file-prefix-pwd-is-dot",
+        ],
+        not_expected_argv = [
+            "-DNDEBUG",
+            "-Xfrontend -no-serialize-debugging-options",
+            "-g",
+            "-gline-tables-only",
+        ],
+        mnemonic = "SwiftCompileModule",
+        tags = all_tags,
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/debug_settings:simple",
+    )
+
+    # Verify that sanitizer builds in `fastbuild` still emit `-gline-tables-only`
+    # even when `swift.fastbuild_debug_info` is disabled.
+    fastbuild_asan_action_command_line_test(
+        name = "{}_fastbuild_asan_build".format(name),
+        expected_argv = [
+            "-DDEBUG",
+            "-sanitize=address",
+            "-gline-tables-only",
+        ],
+        not_expected_argv = [
             "-g",
         ],
         mnemonic = "SwiftCompileModule",
@@ -340,10 +463,45 @@ def debug_settings_test_suite(name, tags = []):
     )
 
     # Verify that in `fastbuild` mode with `-swift.no_embed_debug_module`, the
-    # `.swiftmodule` is also embedded in the linking context and passed to the
-    # linker.
+    # `.swiftmodule` is omitted on Apple platforms (where `fastbuild` debug info
+    # is off by default) and embedded on non-Apple platforms.
     fastbuild_embed_module_provider_test(
         name = "{}_fastbuild_embed_module_cc_info".format(name),
+        expected_values = select({
+            "@build_bazel_apple_support//constraints:apple": [
+                "-swiftmodule",
+            ],
+            "//conditions:default": [
+                "swiftmodule",
+            ],
+        }),
+        field = "linking_context.linker_inputs.additional_inputs.extension",
+        provider = "CcInfo",
+        tags = all_tags,
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/debug_settings:simple",
+    )
+
+    fastbuild_embed_module_action_command_line_test(
+        name = "{}_fastbuild_embed_module_link".format(name),
+        expected_inputs = select({
+            "@build_bazel_apple_support//constraints:apple": [
+                "-simple.swiftmodule",
+                "*",
+            ],
+            "//conditions:default": [
+                "simple.swiftmodule",
+                "*",
+            ],
+        }),
+        mnemonic = "CppLink",
+        tags = all_tags,
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/debug_settings:binary",
+    )
+
+    # Verify that enabling `swift.fastbuild_debug_info` alongside
+    # `-swift.no_embed_debug_module` embeds the `.swiftmodule` on all platforms.
+    fastbuild_debug_info_embed_module_provider_test(
+        name = "{}_fastbuild_with_debug_info_embed_module_cc_info".format(name),
         expected_values = [
             "swiftmodule",
         ],
@@ -353,8 +511,8 @@ def debug_settings_test_suite(name, tags = []):
         target_under_test = "@build_bazel_rules_swift//test/fixtures/debug_settings:simple",
     )
 
-    fastbuild_embed_module_action_command_line_test(
-        name = "{}_fastbuild_embed_module_link".format(name),
+    fastbuild_debug_info_embed_module_action_command_line_test(
+        name = "{}_fastbuild_with_debug_info_embed_module_link".format(name),
         expected_inputs = [
             "simple.swiftmodule",
             "*",
@@ -439,12 +597,45 @@ def debug_settings_test_suite(name, tags = []):
         target_under_test = "@build_bazel_rules_swift//test/fixtures/debug_settings:simple_without_debug_module_path",
     )
 
-    # Verify that `-debug-module-path` is emitted in `fastbuild` mode when
-    # supported.
+    # Verify that `-debug-module-path` is omitted by default in `fastbuild` mode
+    # on Apple platforms and emitted on non-Apple platforms when supported.
     fastbuild_action_command_line_test(
         name = "{}_fastbuild_debug_module_path".format(name),
+        expected_argv = select({
+            "@build_bazel_apple_support//constraints:apple": [],
+            "//conditions:default": [
+                "-debug-module-path $(BIN_DIR)/third_party/bazel_rules/rules_swift/test/fixtures/debug_settings/simple_with_debug_module_path.swiftmodule",
+            ],
+        }),
+        not_expected_argv = select({
+            "@build_bazel_apple_support//constraints:apple": [
+                "-debug-module-path",
+            ],
+            "//conditions:default": [],
+        }),
+        mnemonic = "SwiftCompileModule",
+        tags = all_tags,
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/debug_settings:simple_with_debug_module_path",
+    )
+
+    # Verify that enabling `swift.fastbuild_debug_info` emits
+    # `-debug-module-path` in `fastbuild` mode on all platforms when supported.
+    fastbuild_debug_info_action_command_line_test(
+        name = "{}_fastbuild_with_debug_info_debug_module_path".format(name),
         expected_argv = [
             "-debug-module-path $(BIN_DIR)/third_party/bazel_rules/rules_swift/test/fixtures/debug_settings/simple_with_debug_module_path.swiftmodule",
+        ],
+        mnemonic = "SwiftCompileModule",
+        tags = all_tags,
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/debug_settings:simple_with_debug_module_path",
+    )
+
+    # Verify that disabling `swift.fastbuild_debug_info` omits
+    # `-debug-module-path` in `fastbuild` mode on all platforms.
+    fastbuild_no_debug_info_action_command_line_test(
+        name = "{}_fastbuild_without_debug_info_debug_module_path".format(name),
+        not_expected_argv = [
+            "-debug-module-path",
         ],
         mnemonic = "SwiftCompileModule",
         tags = all_tags,

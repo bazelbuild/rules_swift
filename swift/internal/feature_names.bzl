@@ -65,6 +65,13 @@ SWIFT_FEATURE_ENABLE_BATCH_MODE = "swift.enable_batch_mode"
 # dbg/fastbuild builds and disabled by default for opt builds.
 SWIFT_FEATURE_ENABLE_TESTING = "swift.enable_testing"
 
+# If enabled, line-tables-only debug info (`-gline-tables-only`), debug module
+# paths (`-debug-module-path`), and debug module embedding are enabled in
+# `fastbuild` compilations (unless overridden by `swift._full_debug_info`).
+# Enabled by default on non-Apple toolchains and disabled by default on Apple
+# toolchains to match Apple C++ toolchains' `-g0` `fastbuild` default.
+SWIFT_FEATURE_FASTBUILD_DEBUG_INFO = "swift.fastbuild_debug_info"
+
 # If enabled alongside `swift.experimental.Embedded`, passes
 # `-Xfrontend -no-allocations` to diagnose any heap allocations as compile-time
 # errors and avoid linking allocating runtime functions. Has no effect when

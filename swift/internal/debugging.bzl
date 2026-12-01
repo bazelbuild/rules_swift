@@ -24,6 +24,7 @@ load(
 )
 load(
     ":feature_names.bzl",
+    "SWIFT_FEATURE_FASTBUILD_DEBUG_INFO",
     "SWIFT_FEATURE_NO_EMBED_DEBUG_MODULE",
 )
 load(":features.bzl", "is_feature_enabled")
@@ -31,6 +32,7 @@ load(
     ":internal_feature_names.bzl",
     "SWIFT_FEATURE__DBG",
     "SWIFT_FEATURE__FASTBUILD",
+    "SWIFT_FEATURE__FULL_DEBUG_INFO",
 )
 
 visibility("private")
@@ -150,8 +152,18 @@ def _is_debugging(feature_configuration):
         is_feature_enabled(
             feature_configuration = feature_configuration,
             feature_name = SWIFT_FEATURE__DBG,
-        ) or is_feature_enabled(
-            feature_configuration = feature_configuration,
-            feature_name = SWIFT_FEATURE__FASTBUILD,
+        ) or (
+            is_feature_enabled(
+                feature_configuration = feature_configuration,
+                feature_name = SWIFT_FEATURE__FASTBUILD,
+            ) and (
+                is_feature_enabled(
+                    feature_configuration = feature_configuration,
+                    feature_name = SWIFT_FEATURE_FASTBUILD_DEBUG_INFO,
+                ) or is_feature_enabled(
+                    feature_configuration = feature_configuration,
+                    feature_name = SWIFT_FEATURE__FULL_DEBUG_INFO,
+                )
+            )
         )
     )

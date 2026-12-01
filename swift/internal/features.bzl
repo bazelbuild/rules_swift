@@ -21,6 +21,7 @@ load(
     "SWIFT_FEATURE_ENABLE_BATCH_MODE",
     "SWIFT_FEATURE_ENABLE_TESTING",
     "SWIFT_FEATURE_EXPERIMENTAL_EMBEDDED",
+    "SWIFT_FEATURE_FASTBUILD_DEBUG_INFO",
     "SWIFT_FEATURE_LAYERING_CHECK_SWIFT",
     "SWIFT_FEATURE_OPT_USES_CMO",
 )
@@ -295,6 +296,13 @@ def default_features_for_toolchain(ctx, target_triple):
         # `InternalImportsByDefault`.
         "swift.experimental.AccessLevelOnImport",
     ]
+
+    # Non-Apple linkers link DWARF line tables directly into the binary for
+    # runtime backtraces, whereas Apple `fastbuild` builds omit `dsymutil` and
+    # use `-g0` in Apple C++ toolchains while relying on `LC_FUNCTION_STARTS`
+    # and symbol tables for crash reports.
+    if target_triple.vendor != "apple":
+        features.append(SWIFT_FEATURE_FASTBUILD_DEBUG_INFO)
 
     embedded_setting = getattr(ctx.attr, "_embedded", None)
     if embedded_setting and embedded_setting[BuildSettingInfo].value:

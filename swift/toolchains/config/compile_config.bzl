@@ -35,6 +35,7 @@ load(
     "SWIFT_FEATURE_ENABLE_TESTING",
     "SWIFT_FEATURE_ENABLE_V6",
     "SWIFT_FEATURE_EXPERIMENTAL_EMBEDDED",
+    "SWIFT_FEATURE_FASTBUILD_DEBUG_INFO",
     "SWIFT_FEATURE_LAYERING_CHECK_FOR_C_DEPS",
     "SWIFT_FEATURE_LAYERING_CHECK_SWIFT",
     "SWIFT_FEATURE_LTO_FULL",
@@ -429,7 +430,12 @@ def compile_action_configs(
         ActionConfigInfo(
             actions = all_compile_action_names(),
             configurators = [add_arg("-gline-tables-only")],
-            features = [SWIFT_FEATURE__FASTBUILD],
+            features = [
+                [SWIFT_FEATURE__FASTBUILD, SWIFT_FEATURE_FASTBUILD_DEBUG_INFO],
+                [SWIFT_FEATURE__FASTBUILD, "asan"],
+                [SWIFT_FEATURE__FASTBUILD, "tsan"],
+                [SWIFT_FEATURE__FASTBUILD, "ubsan"],
+            ],
             not_features = [SWIFT_FEATURE__FULL_DEBUG_INFO],
         ),
 
@@ -440,7 +446,11 @@ def compile_action_configs(
             configurators = [_debug_module_path_configurator],
             features = [
                 [SWIFT_FEATURE__SUPPORTS_DEBUG_MODULE_PATH, SWIFT_FEATURE__DBG],
-                [SWIFT_FEATURE__SUPPORTS_DEBUG_MODULE_PATH, SWIFT_FEATURE__FASTBUILD],
+                [
+                    SWIFT_FEATURE__SUPPORTS_DEBUG_MODULE_PATH,
+                    SWIFT_FEATURE__FASTBUILD,
+                    SWIFT_FEATURE_FASTBUILD_DEBUG_INFO,
+                ],
                 [SWIFT_FEATURE__SUPPORTS_DEBUG_MODULE_PATH, SWIFT_FEATURE__FULL_DEBUG_INFO],
             ],
         ),
