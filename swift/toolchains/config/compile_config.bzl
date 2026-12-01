@@ -1096,7 +1096,13 @@ def command_line_objc_copts(compilation_mode, cpp_fragment):
     # In general, every compilation mode flag from native `objc_*` rules should
     # be passed, but `-g` seems to break Clang module compilation. Since this
     # flag does not make much sense for module compilation and only touches
-    # headers, it's ok to omit.
+    # headers, it's ok to omit. We also strip `-fstack-protector*` flags:
+    # `objc` fragments inject them in `-c dbg` builds, and Clang marks
+    # `LangOptions.StackProtector` as `NotCompatible` across explicit `.pcm`
+    # boundaries, which would reject loading canonical `fastbuild` system `.pcm`
+    # files from `-c dbg` compilations even though ClangImporter only parses
+    # headers and emits inline C shims (matching `swift-driver`, which never
+    # forwards stack-protector flags via `-Xcc`).
     # TODO(b/153867054): These flags were originally being set by Bazel's legacy
     # hardcoded Objective-C behavior, which has been migrated to crosstool. In
     # the long term, we should query crosstool for the flags we're interested in
@@ -1107,8 +1113,6 @@ def command_line_objc_copts(compilation_mode, cpp_fragment):
         legacy_copts = [
             "-O0",
             "-DDEBUG=1",
-            "-fstack-protector",
-            "-fstack-protector-all",
         ]
     elif compilation_mode == "opt":
         legacy_copts = [
@@ -1127,7 +1131,13 @@ def command_line_objc_copts(compilation_mode, cpp_fragment):
         legacy_copts = []
 
     clang_copts = cpp_fragment.objccopts + legacy_copts
-    return [copt for copt in clang_copts if copt != "-g"]
+    return [
+        copt
+        for copt in clang_copts
+        if copt != "-g" and
+           not copt.startswith("-fstack-protector") and
+           not copt.startswith("-fno-stack-protector")
+    ]
 
 def _output_object_or_file_map_configurator(prerequisites, args):
     """Adds the output file map or single object file to the command line."""

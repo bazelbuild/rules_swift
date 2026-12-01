@@ -414,8 +414,79 @@ def _all_action_configs(
         sdk_developer_framework_dir,
     ])
 
-    # Basic compilation flags (target triple and toolchain search paths).
+    sdk_version = xcode_config.sdk_version_for_platform(
+        target_triples.bazel_apple_platform(target_triple),
+    )
+
+    # Mirror `swift-driver`'s explicit-module target split: compile Swift
+    # sources against `target_triple` (preserving consumer `@available(...)`
+    # checks, weak-import emission, and deployment-target metadata) while
+    # compiling and loading explicit modules against `clang_target_triple`
+    # (pinned to the SDK OS version) so prebuilt SDK `.swiftmodule`s and
+    # canonically transitioned SDK `.pcm`s share a single remote cache key
+    # across consumer minimum-OS versions.
+    clang_target_triple = target_triples.make(
+        cpu = target_triple.cpu,
+        vendor = target_triple.vendor,
+        os = target_triples.unversioned_os(target_triple) + str(sdk_version),
+        environment = target_triple.environment,
+    )
+    target_triple_str = target_triples.str(target_triple)
+    clang_target_triple_str = target_triples.str(clang_target_triple)
+
+    # Basic compilation flags (target triples and toolchain search paths).
     action_configs = [
+        ActionConfigInfo(
+            actions = all_compile_action_names() + [
+                SWIFT_ACTION_SYMBOL_GRAPH_EXTRACT,
+                SWIFT_ACTION_SYNTHESIZE_INTERFACE,
+            ],
+            configurators = [
+                add_arg("-target", target_triple_str),
+            ],
+        ),
+        ActionConfigInfo(
+            actions = [
+                SWIFT_ACTION_COMPILE_MODULE_INTERFACE,
+                SWIFT_ACTION_PRECOMPILE_C_MODULE,
+            ],
+            configurators = [
+                add_arg("-target", clang_target_triple_str),
+            ],
+        ),
+        ActionConfigInfo(
+            actions = all_compile_action_names() + [
+                SWIFT_ACTION_PRECOMPILE_C_MODULE,
+            ],
+            configurators = [
+                lambda _prereq, args: args.add_all(
+                    ["-clang-target", clang_target_triple_str],
+                    before_each = "-Xfrontend",
+                ),
+            ],
+        ),
+        ActionConfigInfo(
+            actions = [SWIFT_ACTION_COMPILE_MODULE_INTERFACE],
+            configurators = [
+                add_arg("-clang-target", clang_target_triple_str),
+            ],
+        ),
+        # Neither `swift-symbolgraph-extract` nor `swift-synthesize-interface`
+        # wires `-clang-target` into `LangOptions.ClangTarget`, so override
+        # `ClangImporter`'s target triple directly via `-Xcc` while keeping
+        # `-target` set to the consumer's deployment target.
+        ActionConfigInfo(
+            actions = [
+                SWIFT_ACTION_SYMBOL_GRAPH_EXTRACT,
+                SWIFT_ACTION_SYNTHESIZE_INTERFACE,
+            ],
+            configurators = [
+                lambda _prereq, args: args.add_all(
+                    ["-target", clang_target_triple_str],
+                    before_each = "-Xcc",
+                ),
+            ],
+        ),
         ActionConfigInfo(
             actions = all_compile_action_names() + [
                 SWIFT_ACTION_COMPILE_MODULE_INTERFACE,
@@ -424,7 +495,6 @@ def _all_action_configs(
                 SWIFT_ACTION_SYNTHESIZE_INTERFACE,
             ],
             configurators = [
-                add_arg("-target", target_triples.str(target_triple)),
                 add_arg("-sdk", apple_toolchain.sdk_dir()),
             ] + [
                 add_arg(framework_dir, format = "-F%s")
@@ -502,9 +572,7 @@ def _all_action_configs(
                 ),
                 add_arg(
                     "-target-sdk-version",
-                    str(xcode_config.sdk_version_for_platform(
-                        target_triples.bazel_apple_platform(target_triple),
-                    )),
+                    str(sdk_version),
                 ),
             ],
         ),
@@ -530,9 +598,7 @@ def _all_action_configs(
                             target_triple,
                         ),
                         resource_dir = _resource_dir_path(apple_toolchain),
-                        sdk_version = xcode_config.sdk_version_for_platform(
-                            target_triples.bazel_apple_platform(target_triple),
-                        ),
+                        sdk_version = sdk_version,
                     ),
                     format = "-I%s",
                 ),
