@@ -122,13 +122,24 @@ def _check_deps_are_disjoint(label, deps, private_deps):
         ))
 
 def _swift_library_impl(ctx):
-    additional_inputs = ctx.files.swiftc_inputs
+    additional_compiler_inputs = (
+        ctx.files.additional_compiler_inputs + ctx.files.swiftc_inputs
+    )
+    additional_linker_inputs = (
+        ctx.files.additional_linker_inputs + ctx.files.swiftc_inputs
+    )
 
-    # These can't use additional_inputs since expand_locations needs targets,
-    # not files.
-    copts = expand_locations(ctx, ctx.attr.copts, ctx.attr.swiftc_inputs)
-    c_copts = expand_locations(ctx, ctx.attr.c_copts, ctx.attr.swiftc_inputs)
-    linkopts = expand_locations(ctx, ctx.attr.linkopts, ctx.attr.swiftc_inputs)
+    # These can't use `additional_*_inputs` since `expand_locations` needs
+    # targets, not files.
+    compiler_input_targets = (
+        ctx.attr.additional_compiler_inputs + ctx.attr.swiftc_inputs
+    )
+    linker_input_targets = (
+        ctx.attr.additional_linker_inputs + ctx.attr.swiftc_inputs
+    )
+    copts = expand_locations(ctx, ctx.attr.copts, compiler_input_targets)
+    c_copts = expand_locations(ctx, ctx.attr.c_copts, compiler_input_targets)
+    linkopts = expand_locations(ctx, ctx.attr.linkopts, linker_input_targets)
     srcs = ctx.files.srcs
     hdrs = ctx.files.hdrs
 
@@ -182,7 +193,7 @@ def _swift_library_impl(ctx):
 
     compile_result = compile(
         actions = ctx.actions,
-        additional_inputs = additional_inputs,
+        additional_inputs = additional_compiler_inputs,
         compilation_contexts = get_compilation_contexts(ctx.attr.deps),
         copts = _maybe_parse_as_library_copts(srcs) + copts,
         c_copts = c_copts,
@@ -211,7 +222,7 @@ def _swift_library_impl(ctx):
     linking_context, linking_output = (
         create_linking_context_from_compilation_outputs(
             actions = ctx.actions,
-            additional_inputs = additional_inputs,
+            additional_inputs = additional_linker_inputs,
             alwayslink = ctx.attr.alwayslink,
             compilation_outputs = compilation_outputs,
             feature_configuration = feature_configuration,

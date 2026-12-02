@@ -141,6 +141,16 @@ def _evaluate_field(env, source, field):
                     )
                     return _EVALUATE_FIELD_FAILED
 
+    if types.is_list(source):
+        flattened = []
+        for item in source:
+            item = normalize_collection(item)
+            if types.is_list(item):
+                flattened.extend(item)
+            else:
+                flattened.append(item)
+        source = flattened
+
     return source
 
 def _lookup_provider_by_name(env, target, provider_name):

@@ -71,7 +71,8 @@ compile a Swift overlay with its paired C/Objective-C module.
     fields = {
         "label": "The label of the `swift_overlay` target.",
         "srcs": "The source files to compile in the overlay.",
-        "additional_inputs": "Additional inputs to the compiler.",
+        "additional_compiler_inputs": "Additional inputs to the compiler.",
+        "additional_linker_inputs": "Additional inputs to the linker.",
         "copts": """\
 List of strings. Swift compiler flags to pass when compiling the overlay.
 """,

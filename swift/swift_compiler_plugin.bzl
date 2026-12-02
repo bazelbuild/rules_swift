@@ -81,8 +81,11 @@ def _swift_compiler_plugin_impl(ctx):
     if not srcs:
         fail("A compiler plugin must have at least one file in 'srcs'.")
 
-    copts = expand_locations(ctx, ctx.attr.copts, ctx.attr.swiftc_inputs)
-    c_copts = expand_locations(ctx, ctx.attr.c_copts, ctx.attr.swiftc_inputs)
+    compiler_input_targets = (
+        ctx.attr.additional_compiler_inputs + ctx.attr.swiftc_inputs
+    )
+    copts = expand_locations(ctx, ctx.attr.copts, compiler_input_targets)
+    c_copts = expand_locations(ctx, ctx.attr.c_copts, compiler_input_targets)
 
     module_name = ctx.attr.module_name
     if not module_name:
@@ -113,7 +116,9 @@ def _swift_compiler_plugin_impl(ctx):
 
     compile_result = compile(
         actions = ctx.actions,
-        additional_inputs = ctx.files.swiftc_inputs,
+        additional_inputs = (
+            ctx.files.additional_compiler_inputs + ctx.files.swiftc_inputs
+        ),
         compilation_contexts = get_compilation_contexts(ctx.attr.deps),
         copts = copts + [
             # Compiler plugins always define a `CompilerPlugin`-conforming type
@@ -156,9 +161,18 @@ def _swift_compiler_plugin_impl(ctx):
         ),
     )
 
+    additional_linker_inputs = (
+        ctx.files.additional_linker_inputs + ctx.files.swiftc_inputs
+    )
+    linkopts = expand_locations(
+        ctx,
+        ctx.attr.linkopts,
+        ctx.attr.additional_linker_inputs + ctx.attr.swiftc_inputs,
+    )
+
     binary_linking_outputs = register_link_binary_action(
         actions = ctx.actions,
-        additional_inputs = ctx.files.swiftc_inputs,
+        additional_inputs = additional_linker_inputs,
         additional_linking_contexts = additional_linking_contexts,
         additional_outputs = additional_debug_outputs,
         feature_configuration = feature_configuration,
@@ -169,18 +183,14 @@ def _swift_compiler_plugin_impl(ctx):
         output_type = "executable",
         stamp = ctx.attr.stamp,
         toolchains = toolchains,
-        user_link_flags = expand_locations(
-            ctx,
-            ctx.attr.linkopts,
-            ctx.attr.swiftc_inputs,
-        ) + ctx.fragments.cpp.linkopts + entry_point_linkopts,
+        user_link_flags = linkopts + ctx.fragments.cpp.linkopts + entry_point_linkopts,
         variables_extension = variables_extension,
     )
 
     linking_context, _ = (
         create_linking_context_from_compilation_outputs(
             actions = ctx.actions,
-            additional_inputs = ctx.files.swiftc_inputs,
+            additional_inputs = additional_linker_inputs,
             alwayslink = True,
             compilation_outputs = compilation_outputs,
             feature_configuration = feature_configuration,
@@ -196,7 +206,7 @@ def _swift_compiler_plugin_impl(ctx):
             ],
             module_context = module_context,
             toolchains = toolchains,
-            user_link_flags = ctx.attr.linkopts,
+            user_link_flags = linkopts,
         )
     )
 

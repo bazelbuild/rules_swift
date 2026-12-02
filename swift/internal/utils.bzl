@@ -120,13 +120,17 @@ def expand_locations(ctx, values, targets = []):
         A list or dictionary of strings with any `$(location)` placeholders
         filled in.
     """
+
+    # Deduplicate targets while preserving order so `ctx.expand_location` does
+    # not fail if the same target appears in multiple attributes.
+    unique_targets = {target: None for target in targets}.keys()
     if type(values) == "dict":
         return {
-            key: ctx.expand_location(value, targets)
+            key: ctx.expand_location(value, unique_targets)
             for key, value in values.items()
         }
 
-    return [ctx.expand_location(value, targets) for value in values]
+    return [ctx.expand_location(value, unique_targets) for value in values]
 
 def get_compilation_contexts(targets):
     """Returns the `CcCompilationContext` for each target in the given list.

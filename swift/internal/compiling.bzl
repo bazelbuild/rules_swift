@@ -562,6 +562,7 @@ def compile(
     # Step 1
     incomplete_compilation_context, _ = _compile_c_inputs(
         actions = actions,
+        additional_inputs = additional_inputs,
         compilation_contexts = compilation_contexts,
         copts = c_copts,
         defines = defines,
@@ -655,6 +656,7 @@ def compile(
     # Steps 3 and 4
     c_compilation_context, c_compilation_outputs = _compile_c_inputs(
         actions = actions,
+        additional_inputs = additional_inputs,
         compilation_contexts = compilation_contexts,
         copts = c_copts,
         defines = defines,
@@ -1615,6 +1617,7 @@ def _precompile_clang_module(
 def _compile_c_inputs(
         *,
         actions,
+        additional_inputs = [],
         compilation_contexts,
         copts,
         defines,
@@ -1635,6 +1638,9 @@ def _compile_c_inputs(
 
     Args:
         actions: The context's `actions` object.
+        additional_inputs: A list or `depset` of `File`s representing
+            additional input files that should be passed to C/Objective-C
+            compilation actions.
         compilation_contexts: A list of `CcCompilationContext`s that represent
             C/Objective-C requirements of the target being compiled, such as
             Swift-compatible preprocessor defines, header search paths, and so
@@ -1719,8 +1725,12 @@ def _compile_c_inputs(
             for path in depset(transitive = strict_includes).to_list()
         ]
 
+        cc_additional_inputs = (
+            additional_inputs.to_list() if type(additional_inputs) == "depset" else additional_inputs
+        )
         compilation_context, compilation_outputs = cc_common.compile(
             actions = actions,
+            additional_inputs = cc_additional_inputs,
             cc_toolchain = toolchains.cc,
             compilation_contexts = compilation_contexts,
             defines = defines,

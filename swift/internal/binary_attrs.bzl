@@ -60,6 +60,13 @@ def binary_rule_attrs(
         additional_deps_providers = additional_deps_providers,
         requires_srcs = False,
     ) | {
+        "additional_linker_inputs": attr.label_list(
+            allow_files = True,
+            doc = """\
+Additional files that are made available to the linker action and may be
+referenced using `$(execpath ...)` in `linkopts`.
+""",
+        ),
         "linkopts": attr.string_list(
             doc = """\
 Additional linker options that should be passed to `clang`. These strings are

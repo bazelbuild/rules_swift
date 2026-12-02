@@ -35,6 +35,25 @@ swift_compiler_plugin(
 )
 
 swift_compiler_plugin(
+    name = "plugin_with_additional_inputs",
+    srcs = ["Plugin.swift"],
+    additional_compiler_inputs = ["compiler_input.txt"],
+    additional_linker_inputs = ["linker_input.txt"],
+    copts = [
+        "-Xfrontend",
+        "-group-info-path",
+        "-Xfrontend",
+        "$(execpath compiler_input.txt)",
+    ],
+    linkopts = [
+        "-Xlinker",
+        "$(execpath linker_input.txt)",
+    ],
+    module_name = "MyPluginWithInputs",
+    tags = FIXTURE_TAGS,
+)
+
+swift_compiler_plugin(
     name = "default_module_plugin",
     srcs = ["Plugin.swift"],
     tags = FIXTURE_TAGS,

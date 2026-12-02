@@ -1,4 +1,5 @@
 load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
+load(":additional_inputs_tests.bzl", "additional_inputs_test_suite")
 load(":cc_library_tests.bzl", "cc_library_test_suite")
 load(":compiler_plugin_tests.bzl", "compiler_plugin_test_suite")
 load(":debug_settings_tests.bzl", "debug_settings_test_suite")
@@ -26,6 +27,10 @@ load(":tree_artifact_tests.bzl", "tree_artifact_test_suite")
 load(":warnings_as_errors_tests.bzl", "warnings_as_errors_test_suite")
 
 licenses(["notice"])
+
+additional_inputs_test_suite(
+    name = "additional_inputs",
+)
 
 cc_library_test_suite(
     name = "cc_library",

@@ -92,12 +92,17 @@ def _do_compile(
     Returns:
         The same value as would be returned by `compile`.
     """
-    copts = expand_locations(ctx, ctx.attr.copts, ctx.attr.swiftc_inputs)
-    c_copts = expand_locations(ctx, ctx.attr.c_copts, ctx.attr.swiftc_inputs)
+    compiler_input_targets = (
+        ctx.attr.additional_compiler_inputs + ctx.attr.swiftc_inputs
+    )
+    copts = expand_locations(ctx, ctx.attr.copts, compiler_input_targets)
+    c_copts = expand_locations(ctx, ctx.attr.c_copts, compiler_input_targets)
 
     return compile(
         actions = ctx.actions,
-        additional_inputs = ctx.files.swiftc_inputs,
+        additional_inputs = (
+            ctx.files.additional_compiler_inputs + ctx.files.swiftc_inputs
+        ),
         compilation_contexts = compilation_contexts,
         copts = copts + additional_copts,
         c_copts = c_copts,
@@ -249,10 +254,13 @@ def _swift_test_impl(ctx):
         "{name}",
         ctx.label.name,
     )
+    additional_linker_inputs = (
+        ctx.files.additional_linker_inputs + ctx.files.swiftc_inputs
+    )
     user_link_flags = expand_locations(
         ctx,
         ctx.attr.linkopts,
-        ctx.attr.swiftc_inputs,
+        ctx.attr.additional_linker_inputs + ctx.attr.swiftc_inputs,
     ) + ctx.fragments.cpp.linkopts
 
     if test_runner_info:
@@ -260,7 +268,7 @@ def _swift_test_impl(ctx):
 
     linking_outputs = register_link_binary_action(
         actions = ctx.actions,
-        additional_inputs = ctx.files.swiftc_inputs,
+        additional_inputs = additional_linker_inputs,
         additional_linking_contexts = additional_linking_contexts,
         additional_outputs = additional_debug_outputs,
         compilation_outputs = compilation_outputs,
@@ -282,7 +290,7 @@ def _swift_test_impl(ctx):
         toolchains.swift.test_configuration.env |
         discovery_env |
         {"TEST_BINARIES_FOR_LLVM_COV": linking_outputs.executable.short_path},
-        ctx.attr.swiftc_inputs,
+        ctx.attr.data + ctx.attr.swiftc_inputs,
     )
 
     files = depset(

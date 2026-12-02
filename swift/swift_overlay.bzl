@@ -39,6 +39,7 @@ load(
 )
 load(
     "@build_bazel_rules_swift//swift/internal:utils.bzl",
+    "expand_locations",
     "get_providers",
 )
 load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
@@ -59,17 +60,31 @@ def _swift_overlay_impl(ctx):
         features.append(SWIFT_FEATURE__ENABLE_LIBRARY_EVOLUTION)
         features.append(SWIFT_FEATURE__EMIT_SWIFTINTERFACE)
 
+    compiler_input_targets = (
+        ctx.attr.additional_compiler_inputs + ctx.attr.swiftc_inputs
+    )
+    linker_input_targets = (
+        ctx.attr.additional_linker_inputs + ctx.attr.swiftc_inputs
+    )
+    copts = expand_locations(ctx, ctx.attr.copts, compiler_input_targets)
+    linkopts = expand_locations(ctx, ctx.attr.linkopts, linker_input_targets)
+
     return [
         SwiftOverlayCompileInfo(
             label = ctx.label,
             srcs = ctx.files.srcs,
-            additional_inputs = ctx.files.swiftc_inputs,
-            copts = ctx.attr.copts,
+            additional_compiler_inputs = (
+                ctx.files.additional_compiler_inputs + ctx.files.swiftc_inputs
+            ),
+            additional_linker_inputs = (
+                ctx.files.additional_linker_inputs + ctx.files.swiftc_inputs
+            ),
+            copts = copts,
             defines = ctx.attr.defines,
             disabled_features = ctx.disabled_features,
             enabled_features = features,
             library_evolution = ctx.attr.library_evolution,
-            linkopts = ctx.attr.linkopts,
+            linkopts = linkopts,
             package_name = ctx.attr.package_name,
             plugins = get_providers(ctx.attr.plugins, SwiftCompilerPluginInfo),
             private_deps = struct(

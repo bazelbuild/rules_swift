@@ -204,11 +204,18 @@ when compiling this module and any modules that directly depend on it.
 """,
             providers = [[SwiftCompilerPluginInfo]],
         ),
+        "additional_compiler_inputs": attr.label_list(
+            allow_files = True,
+            doc = """\
+Additional files that are made available to the compilation actions and may be
+referenced using `$(execpath ...)` in `copts` and `c_copts`.
+""",
+        ),
         "swiftc_inputs": attr.label_list(
             allow_files = True,
             doc = """\
-Additional files that are referenced using `$(location ...)` in attributes that
-support location expansion.
+Deprecated. Use `additional_compiler_inputs` for files referenced by `copts` or
+`c_copts`, and `additional_linker_inputs` for files referenced by `linkopts`.
 """,
         ),
     }
@@ -333,6 +340,14 @@ Setting this to true will compile the module with the `-library-evolution` flag
 and emit a `.swiftinterface` file as one of the compilation outputs.
 """,
             mandatory = False,
+        ),
+        "additional_linker_inputs": attr.label_list(
+            allow_files = True,
+            doc = """\
+Additional files that are made available to the linker for any binary that
+depends on this target and may be referenced using `$(execpath ...)` in
+`linkopts`.
+""",
         ),
         "linkopts": attr.string_list(
             doc = """\

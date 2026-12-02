@@ -562,7 +562,7 @@ def _compile_swift_overlay(
     )
     compile_result = compile(
         actions = aspect_ctx.actions,
-        additional_inputs = overlay_info.additional_inputs,
+        additional_inputs = overlay_info.additional_compiler_inputs,
         compilation_contexts = [
             cc_info.compilation_context
             for cc_info in overlay_info.deps.cc_infos
@@ -590,7 +590,7 @@ def _compile_swift_overlay(
     linking_context, _ = (
         create_linking_context_from_compilation_outputs(
             actions = aspect_ctx.actions,
-            additional_inputs = overlay_info.additional_inputs,
+            additional_inputs = overlay_info.additional_linker_inputs,
             alwayslink = overlay_info.alwayslink,
             compilation_outputs = compile_result.compilation_outputs,
             feature_configuration = feature_configuration,
