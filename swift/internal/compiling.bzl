@@ -93,6 +93,29 @@ visibility([
     "@build_bazel_rules_swift//swift/...",
 ])
 
+def maybe_parse_as_library_copts(srcs):
+    """Returns a list of compiler flags depending on `main.swift`'s presence.
+
+    Both `swift_library` and `swift_binary` pass `-parse-as-library` to the
+    compiler unless one of the target's source files is named `main.swift`.
+    Passing `-parse-as-library` even for single-file targets allows `@main`
+    entry points to work without requiring explicit `copts`, while naming a
+    file `main.swift` opts into top-level executable code (including for Apple
+    platform applications built as `swift_library` targets via `rules_apple`).
+
+    Args:
+        srcs: A list of source files to check for the presence of `main.swift`.
+
+    Returns:
+        An empty list if `main.swift` was present in `srcs`, or a list
+        containing a single element `"-parse-as-library"` if `main.swift` was
+        not present.
+    """
+    for src in srcs:
+        if src.basename == "main.swift":
+            return []
+    return ["-parse-as-library"]
+
 def compile_module_interface(
         *,
         actions,

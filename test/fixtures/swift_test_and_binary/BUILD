@@ -77,6 +77,13 @@ swift_binary(
 )
 
 swift_binary(
+    name = "binary_with_main",
+    srcs = ["main.swift"],
+    module_name = "MyBinaryWithMain",
+    tags = FIXTURE_TAGS,
+)
+
+swift_binary(
     name = "binary_without_srcs",
     tags = FIXTURE_TAGS,
     deps = [":non_testonly_lib"],

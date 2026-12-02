@@ -21,6 +21,7 @@ load(
 load(
     "@build_bazel_rules_swift//swift/internal:compiling.bzl",
     "compile",
+    "maybe_parse_as_library_copts",
 )
 load(
     "@build_bazel_rules_swift//swift/internal:features.bzl",
@@ -122,13 +123,15 @@ def _swift_binary_impl(ctx):
             entry_point_name = None
             entry_point_copts = []
 
+        parse_as_library_copts = maybe_parse_as_library_copts(srcs)
+
         compile_result = compile(
             actions = ctx.actions,
             additional_inputs = (
                 ctx.files.additional_compiler_inputs + ctx.files.swiftc_inputs
             ),
             compilation_contexts = get_compilation_contexts(ctx.attr.deps),
-            copts = copts + entry_point_copts,
+            copts = parse_as_library_copts + copts + entry_point_copts,
             c_copts = c_copts,
             defines = ctx.attr.defines,
             feature_configuration = feature_configuration,
@@ -303,6 +306,12 @@ If you want to create a multi-architecture binary or a bundled application,
 please use one of the platform-specific application rules in
 [rules_apple](https://github.com/bazelbuild/rules_apple) instead of
 `swift_binary`.
+
+By default, Swift sources in a `swift_binary` are compiled with
+`-parse-as-library` unless one of the files in `srcs` is named `main.swift`.
+If your binary uses `@main` to define its entry point, no extra flags are
+needed; if it uses top-level code as its entry point, name that file
+`main.swift`.
 """,
     exec_groups = {
         # The `plugins` attribute associates its `exec` transition with this

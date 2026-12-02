@@ -14,6 +14,11 @@
 
 import ToyModule
 
-let value = ToyValue(number: 10)
-print(value.stringValue)
-print(value.squared())
+@main
+struct Client {
+  static func main() {
+    let value = ToyValue(number: 10)
+    print(value.stringValue)
+    print(value.squared())
+  }
+}

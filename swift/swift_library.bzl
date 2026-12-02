@@ -27,6 +27,7 @@ load(
 load(
     "@build_bazel_rules_swift//swift/internal:compiling.bzl",
     "compile",
+    "maybe_parse_as_library_copts",
 )
 load(
     "@build_bazel_rules_swift//swift/internal:features.bzl",
@@ -67,32 +68,6 @@ load(":providers.bzl", "SwiftInfo", "SwiftOverlayInfo")
 load(":swift_clang_module_aspect.bzl", "swift_clang_module_aspect")
 
 visibility("public")
-
-def _maybe_parse_as_library_copts(srcs):
-    """Returns a list of compiler flags depending on `main.swift`'s presence.
-
-    Builds on Apple platforms typically don't use `swift_binary`; they use
-    different linking logic (https://github.com/bazelbuild/rules_apple) to
-    produce universal binaries and bundles. This means that all such application
-    code will typically be in a `swift_library` target, and that includes a
-    possible custom main entry point. For this reason, we need to support the
-    creation of `swift_library` targets containing a `main.swift` file, which
-    should *not* pass the `-parse-as-library` flag to the compiler.
-
-    Args:
-        srcs: A list of source files to check for the presence of `main.swift`.
-
-    Returns:
-        An empty list if `main.swift` was present in `srcs`, or a list
-        containing a single element `"-parse-as-library"` if `main.swift` was
-        not present.
-    """
-    use_parse_as_library = True
-    for src in srcs:
-        if src.basename == "main.swift":
-            use_parse_as_library = False
-            break
-    return ["-parse-as-library"] if use_parse_as_library else []
 
 def _check_deps_are_disjoint(label, deps, private_deps):
     """Checks that the given sets of dependencies are disjoint.
@@ -195,7 +170,7 @@ def _swift_library_impl(ctx):
         actions = ctx.actions,
         additional_inputs = additional_compiler_inputs,
         compilation_contexts = get_compilation_contexts(ctx.attr.deps),
-        copts = _maybe_parse_as_library_copts(srcs) + copts,
+        copts = maybe_parse_as_library_copts(srcs) + copts,
         c_copts = c_copts,
         defines = ctx.attr.defines,
         feature_configuration = feature_configuration,

@@ -178,6 +178,28 @@ def swift_test_and_binary_test_suite(name, tags = []):
         target_under_test = "@build_bazel_rules_swift//test/fixtures/swift_test_and_binary:binary_without_srcs",
     )
 
+    action_command_line_test(
+        name = "{}_binary_without_main_passes_parse_as_library".format(name),
+        expected_argv = ["-parse-as-library"],
+        mnemonic = select({
+            "@build_bazel_apple_support//constraints:apple": "SwiftCompile",
+            "//conditions:default": "SwiftCompileModule",
+        }),
+        tags = all_tags,
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/swift_test_and_binary:binary_with_srcs",
+    )
+
+    action_command_line_test(
+        name = "{}_binary_with_main_omits_parse_as_library".format(name),
+        not_expected_argv = ["-parse-as-library"],
+        mnemonic = select({
+            "@build_bazel_apple_support//constraints:apple": "SwiftCompile",
+            "//conditions:default": "SwiftCompileModule",
+        }),
+        tags = all_tags,
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/swift_test_and_binary:binary_with_main",
+    )
+
     # -------------------------------------------------------------------------
     # `swift_library` `-parse-as-library` vs `main.swift` tests
     # -------------------------------------------------------------------------
