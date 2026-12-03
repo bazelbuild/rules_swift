@@ -326,49 +326,6 @@ def additional_inputs_test_suite(name, tags = []):
         target_under_test = "@build_bazel_rules_swift//test/fixtures/additional_inputs:downstream_of_overlay",
     )
 
-    # -------------------------------------------------------------------------
-    # Legacy `swiftc_inputs` compatibility (during migration)
-    # -------------------------------------------------------------------------
-
-    action_command_line_test(
-        name = "{}_legacy_lib_compile_inputs".format(name),
-        expected_argv = [
-            "-group-info-path",
-            "-Xfrontend {}/legacy_input.txt".format(_FIXTURE_PREFIX),
-        ],
-        expected_inputs = [
-            "test/fixtures/additional_inputs/legacy_input.txt",
-            "*",
-        ],
-        mnemonic = _SWIFT_COMPILE_MNEMONIC,
-        tags = all_tags,
-        target_under_test = "@build_bazel_rules_swift//test/fixtures/additional_inputs:legacy_lib",
-    )
-
-    provider_test(
-        name = "{}_legacy_lib_linker_inputs".format(name),
-        expected_files = [
-            "test/fixtures/additional_inputs/legacy_input.txt",
-            "*",
-        ],
-        field = "linking_context.linker_inputs.additional_inputs",
-        provider = "CcInfo",
-        tags = all_tags,
-        target_under_test = "@build_bazel_rules_swift//test/fixtures/additional_inputs:legacy_lib",
-    )
-
-    provider_test(
-        name = "{}_legacy_test_overlapping_data_and_swiftc_inputs_env".format(name),
-        expected_values = [
-            "LEGACY_PATH={}/legacy_input.txt".format(_FIXTURE_PREFIX),
-            "*",
-        ],
-        field = "environment",
-        provider = "RunEnvironmentInfo",
-        tags = all_tags,
-        target_under_test = "@build_bazel_rules_swift//test/fixtures/additional_inputs:legacy_test",
-    )
-
     native.test_suite(
         name = name,
         tags = all_tags,

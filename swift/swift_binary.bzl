@@ -91,11 +91,16 @@ def _swift_binary_impl(ctx):
     # If the binary has sources, compile those first and collect the outputs to
     # be passed to the linker.
     if srcs:
-        compiler_input_targets = (
-            ctx.attr.additional_compiler_inputs + ctx.attr.swiftc_inputs
+        copts = expand_locations(
+            ctx,
+            ctx.attr.copts,
+            ctx.attr.additional_compiler_inputs,
         )
-        copts = expand_locations(ctx, ctx.attr.copts, compiler_input_targets)
-        c_copts = expand_locations(ctx, ctx.attr.c_copts, compiler_input_targets)
+        c_copts = expand_locations(
+            ctx,
+            ctx.attr.c_copts,
+            ctx.attr.additional_compiler_inputs,
+        )
 
         module_name = ctx.attr.module_name
         if not module_name:
@@ -127,9 +132,7 @@ def _swift_binary_impl(ctx):
 
         compile_result = compile(
             actions = ctx.actions,
-            additional_inputs = (
-                ctx.files.additional_compiler_inputs + ctx.files.swiftc_inputs
-            ),
+            additional_inputs = ctx.files.additional_compiler_inputs,
             compilation_contexts = get_compilation_contexts(ctx.attr.deps),
             copts = parse_as_library_copts + copts + entry_point_copts,
             c_copts = c_copts,
@@ -166,13 +169,11 @@ def _swift_binary_impl(ctx):
         additional_debug_outputs = []
         variables_extension = {}
 
-    additional_linker_inputs = (
-        ctx.files.additional_linker_inputs + ctx.files.swiftc_inputs
-    )
+    additional_linker_inputs = ctx.files.additional_linker_inputs
     binary_link_flags = expand_locations(
         ctx,
         ctx.attr.linkopts,
-        ctx.attr.additional_linker_inputs + ctx.attr.swiftc_inputs,
+        ctx.attr.additional_linker_inputs,
     ) + ctx.fragments.cpp.linkopts
 
     # When linking the binary, make sure we use the correct entry point name.
@@ -243,7 +244,7 @@ def _swift_binary_impl(ctx):
             environment = expand_locations(
                 ctx,
                 ctx.attr.env,
-                ctx.attr.data + ctx.attr.swiftc_inputs,
+                ctx.attr.data,
             ),
         ),
     ]

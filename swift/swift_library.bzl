@@ -97,24 +97,26 @@ def _check_deps_are_disjoint(label, deps, private_deps):
         ))
 
 def _swift_library_impl(ctx):
-    additional_compiler_inputs = (
-        ctx.files.additional_compiler_inputs + ctx.files.swiftc_inputs
-    )
-    additional_linker_inputs = (
-        ctx.files.additional_linker_inputs + ctx.files.swiftc_inputs
-    )
+    additional_compiler_inputs = ctx.files.additional_compiler_inputs
+    additional_linker_inputs = ctx.files.additional_linker_inputs
 
     # These can't use `additional_*_inputs` since `expand_locations` needs
     # targets, not files.
-    compiler_input_targets = (
-        ctx.attr.additional_compiler_inputs + ctx.attr.swiftc_inputs
+    copts = expand_locations(
+        ctx,
+        ctx.attr.copts,
+        ctx.attr.additional_compiler_inputs,
     )
-    linker_input_targets = (
-        ctx.attr.additional_linker_inputs + ctx.attr.swiftc_inputs
+    c_copts = expand_locations(
+        ctx,
+        ctx.attr.c_copts,
+        ctx.attr.additional_compiler_inputs,
     )
-    copts = expand_locations(ctx, ctx.attr.copts, compiler_input_targets)
-    c_copts = expand_locations(ctx, ctx.attr.c_copts, compiler_input_targets)
-    linkopts = expand_locations(ctx, ctx.attr.linkopts, linker_input_targets)
+    linkopts = expand_locations(
+        ctx,
+        ctx.attr.linkopts,
+        ctx.attr.additional_linker_inputs,
+    )
     srcs = ctx.files.srcs
     hdrs = ctx.files.hdrs
 

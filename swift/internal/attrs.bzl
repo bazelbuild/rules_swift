@@ -211,13 +211,6 @@ Additional files that are made available to the compilation actions and may be
 referenced using `$(execpath ...)` in `copts` and `c_copts`.
 """,
         ),
-        "swiftc_inputs": attr.label_list(
-            allow_files = True,
-            doc = """\
-Deprecated. Use `additional_compiler_inputs` for files referenced by `copts` or
-`c_copts`, and `additional_linker_inputs` for files referenced by `linkopts`.
-""",
-        ),
     }
 
 def swift_config_attrs():

@@ -60,25 +60,23 @@ def _swift_overlay_impl(ctx):
         features.append(SWIFT_FEATURE__ENABLE_LIBRARY_EVOLUTION)
         features.append(SWIFT_FEATURE__EMIT_SWIFTINTERFACE)
 
-    compiler_input_targets = (
-        ctx.attr.additional_compiler_inputs + ctx.attr.swiftc_inputs
+    copts = expand_locations(
+        ctx,
+        ctx.attr.copts,
+        ctx.attr.additional_compiler_inputs,
     )
-    linker_input_targets = (
-        ctx.attr.additional_linker_inputs + ctx.attr.swiftc_inputs
+    linkopts = expand_locations(
+        ctx,
+        ctx.attr.linkopts,
+        ctx.attr.additional_linker_inputs,
     )
-    copts = expand_locations(ctx, ctx.attr.copts, compiler_input_targets)
-    linkopts = expand_locations(ctx, ctx.attr.linkopts, linker_input_targets)
 
     return [
         SwiftOverlayCompileInfo(
             label = ctx.label,
             srcs = ctx.files.srcs,
-            additional_compiler_inputs = (
-                ctx.files.additional_compiler_inputs + ctx.files.swiftc_inputs
-            ),
-            additional_linker_inputs = (
-                ctx.files.additional_linker_inputs + ctx.files.swiftc_inputs
-            ),
+            additional_compiler_inputs = ctx.files.additional_compiler_inputs,
+            additional_linker_inputs = ctx.files.additional_linker_inputs,
             copts = copts,
             defines = ctx.attr.defines,
             disabled_features = ctx.disabled_features,

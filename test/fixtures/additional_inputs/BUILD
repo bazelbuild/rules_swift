@@ -143,32 +143,3 @@ swift_library(
     tags = FIXTURE_TAGS,
     deps = [":cc_with_overlay"],
 )
-
-swift_library(
-    name = "legacy_lib",
-    srcs = ["Empty.swift"],
-    copts = [
-        "-Xfrontend",
-        "-group-info-path",
-        "-Xfrontend",
-        "$(execpath legacy_input.txt)",
-    ],
-    linkopts = [
-        "-Xlinker",
-        "$(execpath legacy_input.txt)",
-    ],
-    swiftc_inputs = ["legacy_input.txt"],
-    tags = FIXTURE_TAGS,
-)
-
-swift_test(
-    name = "legacy_test",
-    srcs = ["Empty.swift"],
-    data = ["legacy_input.txt"],
-    discover_tests = False,
-    env = {
-        "LEGACY_PATH": "$(rootpath legacy_input.txt)",
-    },
-    swiftc_inputs = ["legacy_input.txt"],
-    tags = FIXTURE_TAGS,
-)
