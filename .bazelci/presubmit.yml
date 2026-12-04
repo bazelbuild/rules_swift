@@ -130,6 +130,23 @@ tasks:
       - "%TEMP%\\swift-installer.exe -q"
     <<: *windows_common
 
+  windows_standalone_toolchain:
+    name: "Standalone toolchain"
+    platform: windows
+    bazel: latest
+    working_directory: test/windows_standalone_toolchain
+    # Only MSVC is installed: Swift comes from `swift.toolchain`.
+    environment:
+      VCToolsInstallDir: "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.39.33519"
+      WindowsSdkDir: "C:\\Program Files (x86)\\Windows Kits\\10"
+      WindowsSDKVersion: "10.0.26100.0"
+      Path: "%VCToolsInstallDir%\\bin\\Hostx64\\x64;%WindowsSdkDir%\\bin\\%WindowsSDKVersion%\\x64;%PATH%"
+      INCLUDE: "%VCToolsInstallDir%\\include;%WindowsSdkDir%\\include\\%WindowsSDKVersion%\\ucrt;%WindowsSdkDir%\\include\\%WindowsSDKVersion%\\shared;%WindowsSdkDir%\\include\\%WindowsSDKVersion%\\um;%WindowsSdkDir%\\include\\%WindowsSDKVersion%\\winrt;%WindowsSdkDir%\\include\\%WindowsSDKVersion%\\cppwinrt"
+      LIB: "%VCToolsInstallDir%\\lib\\x64;%WindowsSdkDir%\\lib\\%WindowsSDKVersion%\\ucrt\\x64;%WindowsSdkDir%\\lib\\%WindowsSDKVersion%\\um\\x64"
+    build_targets:
+      - "@rules_swift//examples/xplatform/hello_world"
+      - "@rules_swift//examples/xplatform/xctest"
+
   doc_tests:
     name: "Doc tests"
     bazel: latest
