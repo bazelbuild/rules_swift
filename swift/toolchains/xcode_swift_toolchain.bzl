@@ -629,6 +629,24 @@ def _all_action_configs(
         ),
     )
 
+    # Work around a Swift IRGen bug where packed read-only
+    # `__StaticArrayStorage` globals omit trailing alignment padding on the last
+    # tail-allocated element, causing ASan `global-buffer-overflow` when copying
+    # `count * stride` bytes on deployment targets with `StaticReadOnlyArrays`
+    # (macOS 15+, iOS 18+, watchOS 11+, visionOS 2+). Fixed on upstream `main`
+    # (absent from `release/6.4.x`); this frontend flag has existed since
+    # Swift 5.8. Note that the unpacked `swift_once_t` fallback wrapper only
+    # pads to 8-byte alignment.
+    action_configs.append(
+        ActionConfigInfo(
+            actions = all_compile_action_names(),
+            configurators = [
+                add_arg("-Xfrontend", "-disable-readonly-static-objects"),
+            ],
+            features = ["asan"],
+        ),
+    )
+
     action_configs.extend(all_actions_action_configs())
     action_configs.extend(compile_action_configs(
         additional_objc_copts = additional_objc_copts,

@@ -314,6 +314,7 @@ def debug_settings_test_suite(name, tags = []):
         not_expected_argv = [
             "-DNDEBUG",
             "-Xfrontend -no-serialize-debugging-options",
+            "-Xfrontend -disable-readonly-static-objects",
             "-g",
             "-gline-tables-only",
         ],
@@ -323,17 +324,28 @@ def debug_settings_test_suite(name, tags = []):
     )
 
     # Verify that sanitizer builds in `fastbuild` still emit `-gline-tables-only`
-    # even when `swift.fastbuild_debug_info` is disabled.
+    # even when `swift.fastbuild_debug_info` is disabled, and pass the read-only
+    # static object ASan workaround flag on Apple (Xcode) toolchains.
     fastbuild_asan_action_command_line_test(
         name = "{}_fastbuild_asan_build".format(name),
         expected_argv = [
             "-DDEBUG",
             "-sanitize=address",
             "-gline-tables-only",
-        ],
+        ] + select({
+            "@build_bazel_apple_support//constraints:apple": [
+                "-Xfrontend -disable-readonly-static-objects",
+            ],
+            "//conditions:default": [],
+        }),
         not_expected_argv = [
             "-g",
-        ],
+        ] + select({
+            "@build_bazel_apple_support//constraints:apple": [],
+            "//conditions:default": [
+                "-Xfrontend -disable-readonly-static-objects",
+            ],
+        }),
         mnemonic = "SwiftCompileModule",
         tags = all_tags,
         target_under_test = "@build_bazel_rules_swift//test/fixtures/debug_settings:simple",
