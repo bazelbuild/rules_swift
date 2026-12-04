@@ -29,7 +29,10 @@ public final class SwiftTestingRunner: Sendable {
     /// The identifier of the test.
     let testIdentifier: String
 
-    init(testIdentifier: String) {
+    /// The tag identifiers attached to the test.
+    let tags: Set<String>
+
+    init(testIdentifier: String, tags: Set<String> = []) {
       // The test identifier given by swift-testing starts with the name of the module, which we
       // strip off because it isn't terribly useful for filtering -- it's burdensome for users to
       // type and IDEs cannot easily determine it without querying the build system.
@@ -39,6 +42,7 @@ public final class SwiftTestingRunner: Sendable {
       } else {
         self.testIdentifier = testIdentifier
       }
+      self.tags = tags
     }
   }
 
@@ -76,19 +80,22 @@ public final class SwiftTestingRunner: Sendable {
   /// Discovers and runs the tests.
   private func run() async throws {
     var collector = try ShardingFilteringTestCollector<Test>()
+    let requiredTags = SwiftTestingRunner.requiredTags(from: ProcessInfo.processInfo.environment)
     let selectedTests: [Test]?
 
     // We have to do this even when we're not sharding to filtering because we need to know which of
     // the tests are actually suites (so that we don't include them in our xUnit results).
-    for try await testOrSuite in try await listTests() {
+    for try await testOrSuite in try await listTests(requireTags: !requiredTags.isEmpty) {
       switch testOrSuite {
       case .suite(let suiteID):
         discoveredSuites.withLock { $0.insert(suiteID) }
       case .test(let test):
-        collector.addTest(test)
+        if requiredTags.isEmpty || !requiredTags.isDisjoint(with: test.tags) {
+          collector.addTest(test)
+        }
       }
     }
-    if collector.willShardOrFilter {
+    if collector.willShardOrFilter || !requiredTags.isEmpty {
       selectedTests = collector.testsInCurrentShard
     } else {
       selectedTests = nil
@@ -100,11 +107,10 @@ public final class SwiftTestingRunner: Sendable {
 
   /// Returns an async stream of values representing the tests and suites discovered in the binary
   /// by the swift-testing framework.
-  private func listTests() async throws -> AsyncThrowingStream<TestOrSuite, Error> {
-    let listTestsConfiguration: JSON = [
-      "listTests": true,
-      "verbosity": .number(Int.min),  // Don't print anything to stdout.
-    ]
+  private func listTests(requireTags: Bool) async throws -> AsyncThrowingStream<TestOrSuite, Error>
+  {
+    let listTestsConfiguration = SwiftTestingRunner.listTestsConfiguration(
+      requireTags: requireTags)
 
     // All of this could really just be a simple `.compactMap` on the stream and we'd return an
     // opaque type, but primary associated types on `AsyncSequence` aren't usable before the runtime
@@ -131,7 +137,8 @@ public final class SwiftTestingRunner: Sendable {
           if let location = SwiftTestingRunner.sourceLocation(for: payload) {
             discoveredSourceLocations.withLock { $0[id] = location }
           }
-          escapedContinuation.yield(.test(Test(testIdentifier: id)))
+          let tags = SwiftTestingRunner.tags(for: payload)
+          escapedContinuation.yield(.test(Test(testIdentifier: id, tags: tags)))
         case .string("suite"):
           escapedContinuation.yield(.suite(id))
         default:
@@ -309,6 +316,66 @@ public final class SwiftTestingRunner: Sendable {
       }
     }
     return reason
+  }
+
+  /// Builds the `listTests` configuration JSON sent to the swift-testing ABI entry point.
+  ///
+  /// Under Swift Testing ABI 6.3 (before the stable `tags` field was introduced in ABI 6.4), legacy
+  /// `_tags` emission is disabled by default unless an earlier ABI version (`0`) is requested.
+  package static func listTestsConfiguration(requireTags: Bool) -> JSON {
+    var configuration: [String: JSON] = [
+      "listTests": true,
+      "verbosity": .number(Int.min),  // Don't print anything to stdout.
+    ]
+    #if compiler(<6.4)
+      if requireTags {
+        configuration["eventStreamVersion"] = .number(0)
+      }
+    #else
+      _ = requireTags
+    #endif
+    return .object(configuration)
+  }
+
+  /// Normalizes a tag identifier by trimming surrounding whitespace and stripping any single
+  /// leading `.` (legacy `_tags` entries are encoded via `Tag.description`, which prefixes `.`).
+  private static func normalizedTag(_ rawTag: String) -> String {
+    let trimmed = rawTag.trimmingCharacters(in: .whitespacesAndNewlines)
+    if trimmed.first == "." {
+      return String(trimmed.dropFirst())
+    }
+    return trimmed
+  }
+
+  /// Extracts normalized tag strings from a test payload's `tags` (or legacy `_tags`) field.
+  package static func tags(for payload: [String: JSON]) -> Set<String> {
+    guard case .array(let rawTags) = payload["tags"] ?? payload["_tags"] else {
+      return []
+    }
+    var result: Set<String> = []
+    for case .string(let tag) in rawTags {
+      let normalized = normalizedTag(tag)
+      if !normalized.isEmpty {
+        result.insert(normalized)
+      }
+    }
+    return result
+  }
+
+  /// Parses the comma-separated `SWIFT_TESTING_RUN_TAGS_ONLY` environment variable into a set of
+  /// normalized required tag strings.
+  package static func requiredTags(from environment: [String: String]) -> Set<String> {
+    guard let raw = environment["SWIFT_TESTING_RUN_TAGS_ONLY"], !raw.isEmpty else {
+      return []
+    }
+    var result: Set<String> = []
+    for part in raw.split(separator: ",") {
+      let normalized = normalizedTag(String(part))
+      if !normalized.isEmpty {
+        result.insert(normalized)
+      }
+    }
+    return result
   }
 
   /// Extracts the source file path and line number from a test payload's `sourceLocation` field.

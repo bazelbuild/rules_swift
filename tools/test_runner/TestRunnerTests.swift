@@ -431,6 +431,39 @@ struct TestRunnerTests {
     )
   }
 
+  @Test func `SwiftTestingRunner extracts tags and parses SWIFT_TESTING_RUN_TAGS_ONLY`() {
+    #expect(
+      SwiftTestingRunner.tags(for: ["tags": ["alpha", "beta"]]) == ["alpha", "beta"]
+    )
+    #expect(
+      SwiftTestingRunner.tags(for: ["_tags": [".fuzzTest", ".Suite.legacy", ".", ""]])
+        == ["fuzzTest", "Suite.legacy"]
+    )
+    #expect(SwiftTestingRunner.tags(for: [:]).isEmpty)
+
+    #expect(SwiftTestingRunner.requiredTags(from: [:]).isEmpty)
+    #expect(SwiftTestingRunner.requiredTags(from: ["SWIFT_TESTING_RUN_TAGS_ONLY": ""]).isEmpty)
+    #expect(
+      SwiftTestingRunner.requiredTags(
+        from: ["SWIFT_TESTING_RUN_TAGS_ONLY": " foo , .bar , .Suite.baz , . , "]
+      ) == ["foo", "bar", "Suite.baz"]
+    )
+
+    guard
+      case .object(let withoutTags) = SwiftTestingRunner.listTestsConfiguration(requireTags: false),
+      case .object(let withTags) = SwiftTestingRunner.listTestsConfiguration(requireTags: true)
+    else {
+      Issue.record("Expected listTestsConfiguration to return a JSON object")
+      return
+    }
+    #expect(withoutTags["eventStreamVersion"] == nil)
+    #if compiler(<6.4)
+      #expect(withTags["eventStreamVersion"] == .number(0))
+    #else
+      #expect(withTags["eventStreamVersion"] == nil)
+    #endif
+  }
+
   @Test func `swift_test_record_property C ABI symbol is dynamically resolvable`() throws {
     #if os(Linux)
       let rtldDefault = UnsafeMutableRawPointer(bitPattern: 0)
