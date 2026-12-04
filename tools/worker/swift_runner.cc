@@ -15,8 +15,11 @@
 #include "tools/worker/swift_runner.h"
 
 #include <fcntl.h>
+#include <unistd.h>
 
+#include <cerrno>
 #include <cstddef>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -54,6 +57,13 @@
 namespace bazel_rules_swift {
 
 namespace {
+
+// Fallback `TMPDIR` relative to the execution root when
+// `-Xwrapped-swift=-macro-expansion-dir=` is omitted. Placed under the writable
+// output tree rather than top-level `_tmp` so it does not collide with
+// read-only source-tree symlinks, test temp roots, or a read-only sandbox
+// execroot, while keeping a fixed path under `${CWD}` for `-file-prefix-map`.
+constexpr char kFallbackTmpDir[] = "bazel-out/_swift_worker_tmp";
 
 // Creates a temporary file and writes the given arguments to it, one per line.
 static std::unique_ptr<TempFile> WriteResponseFile(
@@ -717,14 +727,35 @@ SwiftRunner::SwiftRunner(
   // (such as macro expansion buffers emitted during IRGen debug info generation
   // or indexing) are captured under the workspace root and remapped by
   // `-file-prefix-map`. When `-macro-expansion-dir=` is omitted, default to
-  // `${CWD}/_tmp`.
+  // `${CWD}/<kFallbackTmpDir>`; `Run()` creates the directory and checks
+  // writability before spawning the tool.
   if (macro_expansion_dir_.empty()) {
-    MakeDirs("_tmp", S_IRWXU).IgnoreError();
-    job_env_["TMPDIR"] = absl::StrCat(get_current_directory_(), "/_tmp");
+    job_env_["TMPDIR"] =
+        absl::StrCat(get_current_directory_(), "/", kFallbackTmpDir);
   }
 }
 
 int SwiftRunner::Run(std::ostream& stdout_stream, std::ostream& stderr_stream) {
+  if (macro_expansion_dir_.empty()) {
+    const std::string& fallback_tmp_dir = job_env_["TMPDIR"];
+    if (absl::Status status = MakeDirs(kFallbackTmpDir, S_IRWXU);
+        !status.ok()) {
+      stderr_stream << "error: failed to create fallback TMPDIR '"
+                    << fallback_tmp_dir << "': " << status.message() << '\n';
+      return 1;
+    }
+    // `MakeDirs` follows symlinks via `stat()` and returns OK for an existing
+    // read-only directory (for example, a symlink into a read-only tree).
+    // Verify writability up front so failures report the path instead of a
+    // generic compiler `permissionDenied` error.
+    if (access(kFallbackTmpDir, W_OK | X_OK) != 0) {
+      const int err = errno;
+      stderr_stream << "error: fallback TMPDIR '" << fallback_tmp_dir
+                    << "' is not writable: " << std::strerror(err) << '\n';
+      return 1;
+    }
+  }
+
   int exit_code = 0;
 
   // Do the layering check before compilation. This gives a better error message

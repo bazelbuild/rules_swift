@@ -15,12 +15,14 @@
 #include "tools/worker/swift_runner.h"
 
 #include <sys/stat.h>
+#include <unistd.h>
 
 #include <fstream>
 #include <iterator>
 #include <memory>
 #include <sstream>
 #include <string>
+#include <utility>
 
 #include "testing/base/public/gmock.h"
 #include "testing/base/public/gunit.h"
@@ -42,6 +44,8 @@ using ::testing::Pair;
 using ::testing::UnorderedElementsAre;
 
 std::string GetCurrentDirectoryForTest() { return "/execroot"; }
+
+constexpr char kFallbackTmpDir[] = "bazel-out/_swift_worker_tmp";
 
 absl::flat_hash_map<std::string, std::string> GetJobEnvForTest() {
   return {{"DEVELOPER_DIR", "/developer"}, {"SDKROOT", "/sdk"}};
@@ -204,7 +208,9 @@ TEST(SwiftRunnerTest, JobEnvTmpdirWithoutMacroExpansionDir) {
       /*force_response_file=*/false,
       /*get_current_directory=*/GetCurrentDirectoryForTest,
       /*job_env=*/GetJobEnvForTest());
-  EXPECT_THAT(runner.GetJobEnv(), Contains(Pair("TMPDIR", "/execroot/_tmp")));
+  EXPECT_THAT(
+      runner.GetJobEnv(),
+      Contains(Pair("TMPDIR", absl::StrCat("/execroot/", kFallbackTmpDir))));
   EXPECT_THAT(runner.GetMacroExpansionDir(), Eq(""));
 }
 
@@ -216,7 +222,9 @@ TEST(SwiftRunnerTest, JobEnvTmpdirOverridesHostTmpdirWhenMacroExpansionDirOmitte
       /*force_response_file=*/false,
       /*get_current_directory=*/GetCurrentDirectoryForTest,
       /*job_env=*/env);
-  EXPECT_THAT(runner.GetJobEnv(), Contains(Pair("TMPDIR", "/execroot/_tmp")));
+  EXPECT_THAT(
+      runner.GetJobEnv(),
+      Contains(Pair("TMPDIR", absl::StrCat("/execroot/", kFallbackTmpDir))));
 }
 
 TEST(SwiftRunnerTest, RemapMacroExpansionPathsReplacesCwdWithDot) {
@@ -1067,6 +1075,120 @@ TEST(SwiftRunnerTest,
     std::ostringstream stderr_stream;
     EXPECT_THAT(disabled_runner.Run(stdout_stream, stderr_stream), Eq(0));
   }
+}
+
+class ScopedCurrentDirectory {
+ public:
+  explicit ScopedCurrentDirectory(const std::string& new_dir)
+      : previous_dir_(GetCurrentDirectory()),
+        changed_(chdir(new_dir.c_str()) == 0) {}
+
+  ~ScopedCurrentDirectory() {
+    if (changed_) {
+      int ignored = chdir(previous_dir_.c_str());
+      (void)ignored;
+    }
+  }
+
+  bool ok() const { return changed_; }
+
+ private:
+  std::string previous_dir_;
+  bool changed_;
+};
+
+class ScopedModeRestore {
+ public:
+  ScopedModeRestore(std::string path, mode_t mode)
+      : path_(std::move(path)), mode_(mode) {}
+
+  ~ScopedModeRestore() { chmod(path_.c_str(), mode_); }
+
+ private:
+  std::string path_;
+  mode_t mode_;
+};
+
+TEST(SwiftRunnerTest,
+     RunCreatesFallbackTmpdirUnderOutputTreeAndIgnoresReadOnlyRootTmp) {
+  std::unique_ptr<TempDirectory> temp_dir =
+      TempDirectory::Create("fallback_tmp_ok.XXXXXX");
+  ASSERT_NE(temp_dir, nullptr);
+
+  std::string readonly_root_tmp =
+      absl::StrCat(temp_dir->GetPath(), "/readonly_root_tmp");
+  ASSERT_TRUE(MakeDirs(readonly_root_tmp, S_IRWXU).ok());
+  ASSERT_EQ(chmod(readonly_root_tmp.c_str(), S_IRUSR | S_IXUSR), 0);
+  ScopedModeRestore restore_mode(readonly_root_tmp, S_IRWXU);
+
+  std::string root_tmp_link = absl::StrCat(temp_dir->GetPath(), "/_tmp");
+  ASSERT_EQ(symlink(readonly_root_tmp.c_str(), root_tmp_link.c_str()), 0);
+
+  std::string mock_swiftc = WriteExecutableScript(
+      temp_dir->GetPath(), "mock_swiftc.sh",
+      "printf '%s\\n' \"$TMPDIR\"\n"
+      "probe=$(mktemp -d \"$TMPDIR/probe.XXXXXX\") || exit 1\n"
+      "rmdir \"$probe\"\n");
+
+  ScopedCurrentDirectory scoped_cwd(std::string(temp_dir->GetPath()));
+  ASSERT_TRUE(scoped_cwd.ok());
+  std::string cwd = GetCurrentDirectory();
+
+  SwiftRunner runner({mock_swiftc}, /*force_response_file=*/false,
+                     /*get_current_directory=*/GetCurrentDirectory,
+                     /*job_env=*/{{"TMPDIR", "/var/folders/host_tmp"}});
+  std::ostringstream stdout_stream;
+  std::ostringstream stderr_stream;
+  EXPECT_THAT(runner.Run(stdout_stream, stderr_stream), Eq(0));
+  EXPECT_THAT(stdout_stream.str(),
+              Eq(absl::StrCat(cwd, "/", kFallbackTmpDir, "\n")));
+  EXPECT_THAT(stderr_stream.str(), Eq(""));
+}
+
+TEST(SwiftRunnerTest,
+     RunFailsWithDiagnosticWhenFallbackTmpdirSymlinkIsReadOnly) {
+  if (geteuid() == 0) {
+    GTEST_SKIP() << "root bypasses directory permission checks";
+  }
+
+  std::unique_ptr<TempDirectory> temp_dir =
+      TempDirectory::Create("fallback_tmp_ro.XXXXXX");
+  ASSERT_NE(temp_dir, nullptr);
+
+  std::string readonly_target =
+      absl::StrCat(temp_dir->GetPath(), "/readonly_target");
+  ASSERT_TRUE(MakeDirs(readonly_target, S_IRWXU).ok());
+
+  absl::string_view fallback_view(kFallbackTmpDir);
+  absl::string_view output_root =
+      fallback_view.substr(0, fallback_view.find('/'));
+  ASSERT_TRUE(
+      MakeDirs(absl::StrCat(temp_dir->GetPath(), "/", output_root), S_IRWXU)
+          .ok());
+
+  std::string fallback_link =
+      absl::StrCat(temp_dir->GetPath(), "/", kFallbackTmpDir);
+  ASSERT_EQ(symlink(readonly_target.c_str(), fallback_link.c_str()), 0);
+  ASSERT_EQ(chmod(readonly_target.c_str(), S_IRUSR | S_IXUSR), 0);
+  ScopedModeRestore restore_mode(readonly_target, S_IRWXU);
+
+  std::string mock_swiftc = WriteExecutableScript(
+      temp_dir->GetPath(), "mock_swiftc.sh", "printf 'should not run\\n'\n");
+
+  ScopedCurrentDirectory scoped_cwd(std::string(temp_dir->GetPath()));
+  ASSERT_TRUE(scoped_cwd.ok());
+  std::string cwd = GetCurrentDirectory();
+
+  SwiftRunner runner({mock_swiftc}, /*force_response_file=*/false,
+                     /*get_current_directory=*/GetCurrentDirectory,
+                     /*job_env=*/GetJobEnvForTest());
+  std::ostringstream stdout_stream;
+  std::ostringstream stderr_stream;
+  EXPECT_THAT(runner.Run(stdout_stream, stderr_stream), Eq(1));
+  EXPECT_THAT(stdout_stream.str(), Eq(""));
+  EXPECT_THAT(stderr_stream.str(),
+              HasSubstr(absl::StrCat(cwd, "/", kFallbackTmpDir)));
+  EXPECT_THAT(stderr_stream.str(), HasSubstr("is not writable"));
 }
 
 }  // namespace
