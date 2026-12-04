@@ -75,6 +75,15 @@ distribution(s) your CI and developers run on.
 The macOS (`xcode`) archive is a `.pkg` and can only be extracted on a
 macOS host — pulling it on Linux will fail at fetch time.
 
+`windows10` (x86_64) and `windows10-arm64` download the swift.org Windows
+installer and unpack it without installing it, with a pinned 7-Zip and
+PowerShell 7, so they can only be fetched on a Windows host. They aren't in
+the bundled release metadata, so list them in `platform_sha256`. They only get
+a `swift_toolchain_exec_<platform>` toolchain, which builds for Windows on that
+CPU and links with the host's MSVC C++ toolchain. The per-platform repo holds
+the toolchain (`usr/`), the Swift runtime (`Runtimes/usr/`, also as the
+`:runtime_dlls` target) and `Platforms/Windows.platform`.
+
 ### Generated targets
 
 For each platform, the parent repo (`@<name>`) exposes:
