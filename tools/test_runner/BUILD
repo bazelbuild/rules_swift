@@ -23,6 +23,14 @@ swift_library(
         "TestRunnerMain.swift",
         "XUnitTestRecorder.swift",
     ],
+    linkopts = select({
+        "@build_bazel_apple_support//constraints:apple": [
+            "-Wl,-exported_symbol,_swift_test_record_property",
+        ],
+        "//conditions:default": [
+            "-Wl,--export-dynamic-symbol=swift_test_record_property",
+        ],
+    }),
     visibility = ["//visibility:public"],
 )
 

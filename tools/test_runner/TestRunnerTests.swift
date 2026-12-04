@@ -17,6 +17,14 @@ import Testing
 import XCTest
 import tools_test_runner_test_runner
 
+#if canImport(Darwin)
+  import Darwin
+#elseif canImport(Glibc)
+  import Glibc
+#else
+  #error("Unsupported platform")
+#endif
+
 #if os(Linux)
   class SampleBaseTestCase: XCTestCase {
     func testInheritedFromBase() {
@@ -336,6 +344,116 @@ struct TestRunnerTests {
         "<failure message=\"expected 1 &lt; 2 &amp; &apos;ok&apos;\"/>"
       )
     )
+  }
+
+  @Test func `XUnitTestRecorder writes escaped properties in sorted order`() throws {
+    let recorder = XUnitTestRecorder()
+    let clock = ContinuousClock()
+    let start = clock.now
+    let end = start.advanced(by: .milliseconds(100))
+
+    // Properties recorded before `recordTestStarted` (e.g. during async Swift Testing runs)
+    // must be preserved when `recordTestStarted` is processed.
+    recorder.recordTestProperty(
+      nameComponents: ["Suite", "testWithProps()"],
+      name: "custom&key",
+      value: "a < \"b\" & 'c'"
+    )
+    recorder.recordTestStarted(nameComponents: ["Suite", "testWithProps()"], time: start)
+    recorder.recordTestProperty(
+      nameComponents: ["Suite", "testWithProps()"],
+      name: "line",
+      value: "42"
+    )
+    recorder.recordTestProperty(
+      nameComponents: ["Suite", "testWithProps()"],
+      name: "file",
+      value: "foo/bar/MyTests.swift"
+    )
+    recorder.recordTestEnded(nameComponents: ["Suite", "testWithProps()"], time: end)
+
+    let xmlURL = FileManager.default.temporaryDirectory.appendingPathComponent(
+      "\(UUID().uuidString).xml"
+    )
+    defer { try? FileManager.default.removeItem(at: xmlURL) }
+
+    try recorder.writeXML(environment: ["XML_OUTPUT_FILE": xmlURL.path])
+
+    let xml = try String(contentsOf: xmlURL, encoding: .utf8)
+    let expectedProperties = """
+            <properties>
+              <property name="custom&amp;key" value="a &lt; &quot;b&quot; &amp; &apos;c&apos;"/>
+              <property name="file" value="foo/bar/MyTests.swift"/>
+              <property name="line" value="42"/>
+            </properties>
+      """
+    #expect(xml.contains(expectedProperties))
+  }
+
+  @Test(
+    arguments: [
+      (
+        [
+          "sourceLocation": [
+            "filePath": "devtools/swift/MyTests.swift",
+            "line": 17,
+          ]
+        ],
+        "devtools/swift/MyTests.swift",
+        17
+      ),
+      (
+        [
+          "sourceLocation": [
+            "_filePath": "devtools/swift/LegacyTests.swift",
+            "line": 99,
+          ]
+        ],
+        "devtools/swift/LegacyTests.swift",
+        99
+      ),
+    ] as [([String: JSON], String, Int)]
+  )
+  func `SwiftTestingRunner extracts sourceLocation across schema versions`(
+    payload: [String: JSON], expectedFile: String, expectedLine: Int
+  ) {
+    let location = SwiftTestingRunner.sourceLocation(for: payload)
+    #expect(location?.file == expectedFile)
+    #expect(location?.line == expectedLine)
+  }
+
+  @Test func `SwiftTestingRunner sourceLocation returns nil when missing or empty`() {
+    #expect(SwiftTestingRunner.sourceLocation(for: [:]) == nil)
+    #expect(
+      SwiftTestingRunner.sourceLocation(for: [
+        "sourceLocation": ["filePath": "", "line": 10]
+      ]) == nil
+    )
+  }
+
+  @Test func `swift_test_record_property C ABI symbol is dynamically resolvable`() throws {
+    #if os(Linux)
+      let rtldDefault = UnsafeMutableRawPointer(bitPattern: 0)
+    #else
+      let rtldDefault = UnsafeMutableRawPointer(bitPattern: -2)
+    #endif
+    let symbol = try #require(dlsym(rtldDefault, "swift_test_record_property"))
+    typealias RecordPropertyFn =
+      @convention(c) (
+        UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>
+      ) -> Void
+    let recordProperty = unsafeBitCast(symbol, to: RecordPropertyFn.self)
+
+    recordProperty(
+      "DynamicSymbolSuite/dynamicSymbolTest()/Test.swift:1:1",
+      "custom_key",
+      "custom_value"
+    )
+
+    let properties = XUnitTestRecorder.shared.recordedProperties(
+      for: ["DynamicSymbolSuite", "dynamicSymbolTest()"]
+    )
+    #expect(properties["custom_key"] == "custom_value")
   }
 
   #if os(Linux)

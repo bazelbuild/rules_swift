@@ -56,6 +56,10 @@ public final class XUnitTestRecorder: Sendable {
     /// A tree structure that contains all of the test results.
     var testData: TestTree = .init()
 
+    /// Properties recorded for a test before `recordTestStarted` is processed (for example, when
+    /// Swift Testing streams lifecycle events asynchronously after the test body executes).
+    var pendingProperties: [[String]: [String: String]] = [:]
+
     /// Indicates whether any failures have been recorded.
     var hasFailure: Bool = false
   }
@@ -121,6 +125,22 @@ public final class XUnitTestRecorder: Sendable {
           time="\#(testInfo.durationInSeconds)">
 
           """#
+        if !testInfo.properties.isEmpty {
+          output += #"""
+            \#(indentation)  <properties>
+
+            """#
+          for (propertyName, propertyValue) in testInfo.properties.sorted(by: { $0.key < $1.key }) {
+            output += #"""
+              \#(indentation)    <property name="\#(xmlEscaping: propertyName)" value="\#(xmlEscaping: propertyValue)"/>
+
+              """#
+          }
+          output += #"""
+            \#(indentation)  </properties>
+
+            """#
+        }
         for issue in testInfo.issues {
           output += #"""
             \#(indentation)  <\#(issue.kind.rawValue) message="\#(xmlEscaping: issue.reason)"/>
@@ -151,7 +171,11 @@ public final class XUnitTestRecorder: Sendable {
   public func recordTestStarted(nameComponents: [String], time: any InstantProtocol) {
     context.withLock { context in
       context.testCount += 1
-      context.testData[nameComponents] = .init(startTime: time)
+      var info = TestInfo(startTime: time)
+      if let pending = context.pendingProperties.removeValue(forKey: nameComponents) {
+        info.properties = pending
+      }
+      context.testData[nameComponents] = info
     }
   }
 
@@ -173,6 +197,26 @@ public final class XUnitTestRecorder: Sendable {
       default:
         break
       }
+    }
+  }
+
+  /// Records a key-value property for the given test case.
+  public func recordTestProperty(nameComponents: [String], name: String, value: String) {
+    context.withLock { context in
+      if context.testData[nameComponents] != nil {
+        context.testData[nameComponents]?.properties[name] = value
+      } else {
+        context.pendingProperties[nameComponents, default: [:]][name] = value
+      }
+    }
+  }
+
+  /// Returns the properties recorded so far for the given test case.
+  public func recordedProperties(for nameComponents: [String]) -> [String: String] {
+    context.withLock { context in
+      context.testData[nameComponents]?.properties
+        ?? context.pendingProperties[nameComponents]
+        ?? [:]
     }
   }
 }
@@ -217,6 +261,9 @@ private struct TestInfo: Sendable {
   /// Issues that were recorded during the test.
   var issues: [RecordedIssue]
 
+  /// Key-value properties recorded for the test.
+  var properties: [String: String]
+
   /// The duration of the test, in seconds, as a string.
   var durationInSeconds: String {
     guard let endTime = endTime, let duration = startTime.duration(to: endTime) as? Duration else {
@@ -232,6 +279,7 @@ private struct TestInfo: Sendable {
     self.startTime = startTime
     self.endTime = nil
     self.issues = []
+    self.properties = [:]
   }
 }
 

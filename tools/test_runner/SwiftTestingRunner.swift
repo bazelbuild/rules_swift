@@ -64,6 +64,9 @@ public final class SwiftTestingRunner: Sendable {
   /// A set consisting only of the test suites that are discovered.
   private let discoveredSuites: Locked<Set<String>> = .init([])
 
+  /// Source locations (`file` and `line`) recorded for discovered test functions, keyed by test ID.
+  private let discoveredSourceLocations: Locked<[String: (file: String, line: Int)]> = .init([:])
+
   /// Creates a new runner that will use the given entry point to communicate with the
   /// swift-testing framework.
   private init(entryPoint: SwiftTestingEntryPoint) {
@@ -125,6 +128,9 @@ public final class SwiftTestingRunner: Sendable {
         }
         switch payload["kind"] {
         case .string("function"):
+          if let location = SwiftTestingRunner.sourceLocation(for: payload) {
+            discoveredSourceLocations.withLock { $0[id] = location }
+          }
           escapedContinuation.yield(.test(Test(testIdentifier: id)))
         case .string("suite"):
           escapedContinuation.yield(.suite(id))
@@ -183,7 +189,7 @@ public final class SwiftTestingRunner: Sendable {
       return
     }
     let instant = EncodedInstant(seconds: absolute.doubleValue)
-    let nameComponents = nameComponents(for: testID)
+    let nameComponents = SwiftTestingRunner.nameComponents(for: testID)
 
     // Later versions of swift-testing (after Xcode 16.0) stopped reporting suites that don't use
     // the `@Suite` attribute in the `listTests` request
@@ -200,6 +206,12 @@ public final class SwiftTestingRunner: Sendable {
     switch kind {
     case "testStarted":
       XUnitTestRecorder.shared.recordTestStarted(nameComponents: nameComponents, time: instant)
+      if let location = discoveredSourceLocations.withLock({ $0[testID] }) {
+        XUnitTestRecorder.shared.recordTestProperty(
+          nameComponents: nameComponents, name: "file", value: location.file)
+        XUnitTestRecorder.shared.recordTestProperty(
+          nameComponents: nameComponents, name: "line", value: String(location.line))
+      }
 
     case "testEnded":
       XUnitTestRecorder.shared.recordTestEnded(nameComponents: nameComponents, time: instant)
@@ -299,8 +311,21 @@ public final class SwiftTestingRunner: Sendable {
     return reason
   }
 
+  /// Extracts the source file path and line number from a test payload's `sourceLocation` field.
+  package static func sourceLocation(for payload: [String: JSON]) -> (file: String, line: Int)? {
+    guard
+      case .object(let location) = payload["sourceLocation"],
+      case .string(let filePath) = location["filePath"] ?? location["_filePath"],
+      !filePath.isEmpty,
+      case .number(let line) = location["line"]
+    else {
+      return nil
+    }
+    return (file: filePath, line: line.intValue)
+  }
+
   /// Returns a list of name components by parsing the given test identifier.
-  private func nameComponents(for testID: String) -> [String] {
+  package static func nameComponents(for testID: String) -> [String] {
     let components = testID.split(separator: "/")
     // Some test IDs end with the source location of the test, which is not typically useful to show
     // as part of the hierarchy.
@@ -309,6 +334,22 @@ public final class SwiftTestingRunner: Sendable {
     }
     return components.map(String.init)
   }
+}
+
+/// C ABI entry point allowing test libraries to record key-value properties on the currently
+/// running test case without linking directly against `test_runner`.
+@c(swift_test_record_property)
+public func _swiftTestRecordProperty(
+  _ testID: UnsafePointer<CChar>,
+  _ name: UnsafePointer<CChar>,
+  _ value: UnsafePointer<CChar>
+) {
+  let nameComponents = SwiftTestingRunner.nameComponents(for: String(cString: testID))
+  XUnitTestRecorder.shared.recordTestProperty(
+    nameComponents: nameComponents,
+    name: String(cString: name),
+    value: String(cString: value)
+  )
 }
 
 /// Represents an instant in time that is encoded as part of a test event.
