@@ -14,7 +14,11 @@
 
 """Definitions for bzlmod module extensions."""
 
-load("//swift/internal/extensions:standalone_toolchain.bzl", "standalone_toolchain")
+load(
+    "//swift/internal/extensions:standalone_toolchain.bzl",
+    "WINDOWS_PLATFORMS",
+    "standalone_toolchain",
+)
 load("//swift/internal/extensions:swift_sdk_releases.bzl", "swift_sdk_download_url")
 load(
     "//swift/internal/extensions:swift_sdks.bzl",
@@ -203,7 +207,13 @@ def _standalone_toolchain_impl(module_ctx):
                 toolchain_repository = repository_name,
             )
 
-        platforms = [platform for platform, _ in toolchain_releases]
+        # The Android and WebAssembly SDKs pair with the Linux and macOS
+        # toolchains only.
+        platforms = [
+            platform
+            for platform, _ in toolchain_releases
+            if platform not in WINDOWS_PLATFORMS
+        ]
         if android_sdk_tag:
             toolchains_build_file_content += _setup_android_sdk(
                 tag = android_sdk_tag,

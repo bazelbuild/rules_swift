@@ -23,4 +23,5 @@ bzl_library(
     name = "toolchains",
     srcs = ["toolchains.bzl"],
     visibility = ["//swift:__subpackages__"],
+    deps = [":standalone_toolchain"],
 )
