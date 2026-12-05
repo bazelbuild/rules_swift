@@ -89,6 +89,12 @@ swift_binary_windows_toolchain_linker_inputs_test = analysistest.make(
 )
 
 def additional_linker_inputs_test_suite(name, tags = []):
+    """Test suite for the additional linker inputs passed to link actions.
+
+    Args:
+        name: The base name to be used in things created by this macro.
+        tags: Additional tags to apply to each test.
+    """
     all_tags = [name] + tags
 
     swift_binary_additional_linker_inputs_test(
