@@ -77,7 +77,24 @@ swift_binary_additional_linker_inputs_test = analysistest.make(
     },
 )
 
+swift_binary_windows_toolchain_linker_inputs_test = analysistest.make(
+    _swift_binary_additional_linker_inputs_test_impl,
+    attrs = {
+        "expected_additional_inputs": attr.string_list(),
+        "expected_linkopts": attr.string_list(),
+    },
+    config_settings = {
+        "//command_line_option:extra_toolchains": ["//test/fixtures/toolchains:toolchain_windows_x86_64_with_linker_inputs"],
+    },
+)
+
 def additional_linker_inputs_test_suite(name, tags = []):
+    """Test suite for the additional linker inputs passed to link actions.
+
+    Args:
+        name: The base name to be used in things created by this macro.
+        tags: Additional tags to apply to each test.
+    """
     all_tags = [name] + tags
 
     swift_binary_additional_linker_inputs_test(
@@ -93,6 +110,15 @@ def additional_linker_inputs_test_suite(name, tags = []):
         target_under_test = "//test/fixtures/linking:bin_without_additional_linker_inputs",
         expected_additional_inputs = [],
         expected_linkopts = [],
+        tags = all_tags,
+    )
+
+    # A Windows toolchain's `linker_inputs` must reach the link action, so an SDK
+    # that is not installed on the host is available to the linker.
+    swift_binary_windows_toolchain_linker_inputs_test(
+        name = "{}_windows_toolchain_linker_inputs".format(name),
+        target_under_test = "//test/fixtures/linking:bin_without_additional_linker_inputs",
+        expected_additional_inputs = ["test/fixtures/toolchains/fake_sdk.lib"],
         tags = all_tags,
     )
 
