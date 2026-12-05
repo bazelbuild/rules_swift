@@ -112,6 +112,14 @@ swift_library(
 swift_library(
     name = "lib_overlapping_deps",
     srcs = ["Empty.swift"],
+    tags = FIXTURE_TAGS,
+    deps = [":non_testonly_lib"],
+    implementation_deps = [":non_testonly_lib"],
+)
+
+swift_library(
+    name = "lib_overlapping_private_deps",
+    srcs = ["Empty.swift"],
     private_deps = [":non_testonly_lib"],
     tags = FIXTURE_TAGS,
     deps = [":non_testonly_lib"],

@@ -177,8 +177,8 @@ def overlay_test_suite(name, tags = []):
 
         # Verify that a downstream `swift_library` depending on a `cc_library`
         # with a `swift_overlay` receives the overlay's `.swiftmodule` and its
-        # public `deps` `.swiftmodule`, but not the overlay's `private_deps`
-        # `.swiftmodule`.
+        # public `deps` `.swiftmodule`, but not the overlay's
+        # `implementation_deps` `.swiftmodule`.
         mode.action_command_line_test(
             name = "{}_{}_downstream_compile_inputs".format(name, mode_name),
             expected_inputs = [
@@ -210,7 +210,8 @@ def overlay_test_suite(name, tags = []):
     # Verify that the `SwiftInfo` produced by `swift_clang_module_aspect` on a
     # `cc_library` with a `swift_overlay` contains both the Clang `module_map`
     # and the compiled `swiftmodule` in its `direct_modules`, and propagates the
-    # overlay's public `deps` but not its `private_deps` in `transitive_modules`.
+    # overlay's public `deps` but not its `implementation_deps` in
+    # `transitive_modules`.
     provider_test(
         name = "{}_swift_info_clang_module_map".format(name),
         expected_files = [
@@ -249,7 +250,8 @@ def overlay_test_suite(name, tags = []):
 
     # Verify that a downstream `swift_library` depending on a `cc_library` with
     # a `swift_overlay` propagates the static libraries of the overlay and both
-    # its public `deps` and `private_deps` in its `CcInfo.linking_context`.
+    # its public `deps` and `implementation_deps` in its
+    # `CcInfo.linking_context`.
     provider_test(
         name = "{}_downstream_linking_context_libraries".format(name),
         expected_files = [

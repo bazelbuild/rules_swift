@@ -69,7 +69,7 @@ load(":swift_clang_module_aspect.bzl", "swift_clang_module_aspect")
 
 visibility("public")
 
-def _check_deps_are_disjoint(label, deps, private_deps):
+def _check_deps_are_disjoint(label, deps, implementation_deps):
     """Checks that the given sets of dependencies are disjoint.
 
     If the same target is listed in both sets, the build will fail.
@@ -78,19 +78,20 @@ def _check_deps_are_disjoint(label, deps, private_deps):
         label: The label of the target that will be printed in the failure
             message if the sets are not disjoint.
         deps: The list of public dependencies of the target.
-        private_deps: The list of private dependencies of the target.
+        implementation_deps: The list of implementation-only dependencies of the
+            target.
     """
 
     # If either set is empty, we don't need to check.
-    if not deps or not private_deps:
+    if not deps or not implementation_deps:
         return
 
     deps_set = set([str(dep.label) for dep in deps])
-    private_deps_set = set([str(dep.label) for dep in private_deps])
-    intersection = list(deps_set & private_deps_set)
+    implementation_deps_set = set([str(dep.label) for dep in implementation_deps])
+    intersection = list(deps_set & implementation_deps_set)
     if intersection:
         detail_msg = "\n".join(["  - {}".format(label) for label in intersection])
-        fail(("In target '{}', 'deps' and 'private_deps' must be disjoint, " +
+        fail(("In target '{}', 'deps' and 'private_deps'/'implementation_deps' must be disjoint, " +
               "but the following targets were found in both:\n{}").format(
             label,
             detail_msg,
@@ -127,8 +128,8 @@ def _swift_library_impl(ctx):
     copts.extend(module_copts)
 
     deps = ctx.attr.deps
-    private_deps = ctx.attr.private_deps
-    _check_deps_are_disjoint(ctx.label, deps, private_deps)
+    implementation_deps = ctx.attr.implementation_deps + ctx.attr.private_deps
+    _check_deps_are_disjoint(ctx.label, deps, implementation_deps)
 
     extra_features = []
 
@@ -152,7 +153,7 @@ def _swift_library_impl(ctx):
         )
 
     swift_infos = get_providers(deps, SwiftInfo)
-    private_swift_infos = get_providers(private_deps, SwiftInfo)
+    private_swift_infos = get_providers(implementation_deps, SwiftInfo)
 
     if ctx.attr.generates_header:
         generated_header_name = (
@@ -183,7 +184,7 @@ def _swift_library_impl(ctx):
         package_name = ctx.attr.package_name,
         plugins = get_providers(ctx.attr.plugins, SwiftCompilerPluginInfo),
         private_compilation_contexts = get_compilation_contexts(
-            ctx.attr.private_deps,
+            implementation_deps,
         ),
         private_swift_infos = private_swift_infos,
         srcs = srcs,
@@ -206,11 +207,11 @@ def _swift_library_impl(ctx):
             label = ctx.label,
             linking_contexts = [
                 dep[CcInfo].linking_context
-                for dep in deps + private_deps
+                for dep in deps + implementation_deps
                 if CcInfo in dep
             ] + [
                 dep[SwiftOverlayInfo].linking_context
-                for dep in deps + private_deps
+                for dep in deps + implementation_deps
                 if SwiftOverlayInfo in dep
             ],
             module_context = module_context,
@@ -256,7 +257,7 @@ def _swift_library_impl(ctx):
         ),
         coverage_common.instrumented_files_info(
             ctx,
-            dependency_attributes = ["deps", "private_deps"],
+            dependency_attributes = ["deps", "implementation_deps", "private_deps"],
             extensions = ["swift"],
             source_attributes = ["srcs"],
         ),
@@ -270,13 +271,19 @@ swift_library = rule(
     attrs = swift_library_rule_attrs(additional_deps_aspects = [
         swift_clang_module_aspect,
     ]) | {
-        "private_deps": swift_deps_attr(
+        "implementation_deps": swift_deps_attr(
             aspects = [swift_clang_module_aspect],
             doc = """\
 A list of targets that are implementation-only dependencies of the target being
 built. Libraries/linker flags from these dependencies will be propagated to
 dependent for linking, but artifacts/flags required for compilation (such as
 .swiftmodule files, C headers, and search paths) will not be propagated.
+""",
+        ),
+        "private_deps": swift_deps_attr(
+            aspects = [swift_clang_module_aspect],
+            doc = """\
+**This attribute is deprecated.** Use `implementation_deps` instead.
 """,
         ),
     },

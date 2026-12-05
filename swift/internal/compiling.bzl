@@ -354,7 +354,8 @@ def compile(
             represent private (non-propagated) C/Objective-C requirements of the
             target being compiled, such as Swift-compatible preprocessor
             defines, header search paths, and so forth. These are typically
-            retrieved from the `CcInfo` providers of a target's `private_deps`.
+            retrieved from the `CcInfo` providers of a target's
+            `implementation_deps`.
         local_defines: Symbols that should be defined by passing `-D` to the
             compiler for this target only.
         private_swift_infos: A list of `SwiftInfo` providers from private

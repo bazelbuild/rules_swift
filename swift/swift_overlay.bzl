@@ -53,7 +53,7 @@ def _swift_overlay_impl(ctx):
     check_internal_features(ctx = ctx)
 
     deps = ctx.attr.deps
-    private_deps = ctx.attr.private_deps
+    implementation_deps = ctx.attr.implementation_deps + ctx.attr.private_deps
 
     features = list(ctx.features)
     if ctx.attr.library_evolution:
@@ -81,18 +81,18 @@ def _swift_overlay_impl(ctx):
             defines = ctx.attr.defines,
             disabled_features = ctx.disabled_features,
             enabled_features = features,
+            implementation_deps = struct(
+                cc_infos = get_providers(implementation_deps, CcInfo),
+                swift_infos = get_providers(implementation_deps, SwiftInfo),
+                swift_overlay_infos = get_providers(
+                    implementation_deps,
+                    SwiftOverlayInfo,
+                ),
+            ),
             library_evolution = ctx.attr.library_evolution,
             linkopts = linkopts,
             package_name = ctx.attr.package_name,
             plugins = get_providers(ctx.attr.plugins, SwiftCompilerPluginInfo),
-            private_deps = struct(
-                cc_infos = get_providers(private_deps, CcInfo),
-                swift_infos = get_providers(private_deps, SwiftInfo),
-                swift_overlay_infos = get_providers(
-                    private_deps,
-                    SwiftOverlayInfo,
-                ),
-            ),
             alwayslink = ctx.attr.alwayslink,
             deps = struct(
                 cc_infos = get_providers(deps, CcInfo),
@@ -130,13 +130,19 @@ own `swift_library` instead.
         flags = ["DIRECT_COMPILE_TIME_INPUT"],
         mandatory = True,
     )
-    attrs["private_deps"] = swift_deps_attr(
+    attrs["implementation_deps"] = swift_deps_attr(
         aspects = [swift_clang_module_aspect],
         doc = """\
 A list of targets that are implementation-only dependencies of the target being
 built. Libraries/linker flags from these dependencies will be propagated to
 dependent for linking, but artifacts/flags required for compilation (such as
 .swiftmodule files, C headers, and search paths) will not be propagated.
+""",
+    )
+    attrs["private_deps"] = swift_deps_attr(
+        aspects = [swift_clang_module_aspect],
+        doc = """\
+**This attribute is deprecated.** Use `implementation_deps` instead.
 """,
     )
 

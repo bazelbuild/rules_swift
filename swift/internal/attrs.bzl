@@ -46,10 +46,7 @@ binary or library, or other programs needed by it.
 A list of targets that are dependencies of the target being built, which will be
 linked into that target.
 
-If the Swift toolchain supports implementation-only imports (`private_deps` on
-`swift_library`), then targets in `deps` are treated as regular
-(non-implementation-only) imports that are propagated both to their direct and
-indirect (transitive) dependents.
+Targets in `deps` are propagated to both their direct and transitive dependents.
 """,
         ),
         # Deprecated, but Starlark rules do not inherit `licenses` by default

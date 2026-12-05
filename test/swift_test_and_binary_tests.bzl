@@ -232,9 +232,16 @@ def swift_test_and_binary_test_suite(name, tags = []):
 
     analysis_failure_test(
         name = "{}_lib_overlapping_deps_fails".format(name),
-        expected_message = "'deps' and 'private_deps' must be disjoint, but the following targets were found in both:",
+        expected_message = "'deps' and 'private_deps'/'implementation_deps' must be disjoint, but the following targets were found in both:",
         tags = all_tags,
         target_under_test = "@build_bazel_rules_swift//test/fixtures/swift_test_and_binary:lib_overlapping_deps",
+    )
+
+    analysis_failure_test(
+        name = "{}_lib_overlapping_private_deps_fails".format(name),
+        expected_message = "'deps' and 'private_deps'/'implementation_deps' must be disjoint, but the following targets were found in both:",
+        tags = all_tags,
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/swift_test_and_binary:lib_overlapping_private_deps",
     )
 
     analysis_failure_test(

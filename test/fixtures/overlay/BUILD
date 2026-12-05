@@ -38,9 +38,9 @@ swift_library(
 swift_overlay(
     name = "overlay",
     srcs = ["Empty.swift"],
-    private_deps = [":private_dep"],
     tags = FIXTURE_TAGS,
     deps = [":public_dep"],
+    implementation_deps = [":private_dep"],
 )
 
 cc_library(
@@ -62,9 +62,9 @@ swift_overlay(
     name = "overlay_implicit_modules",
     srcs = ["Empty.swift"],
     features = ["-swift._use_c_modules"],
-    private_deps = [":private_dep"],
     tags = FIXTURE_TAGS,
     deps = [":public_dep"],
+    implementation_deps = [":private_dep"],
 )
 
 cc_library(

@@ -578,9 +578,9 @@ def _compile_swift_overlay(
         plugins = overlay_info.plugins,
         private_compilation_contexts = [
             cc_info.compilation_context
-            for cc_info in overlay_info.private_deps.cc_infos
+            for cc_info in overlay_info.implementation_deps.cc_infos
         ],
-        private_swift_infos = overlay_info.private_deps.swift_infos,
+        private_swift_infos = overlay_info.implementation_deps.swift_infos,
         srcs = overlay_info.srcs,
         swift_infos = swift_infos,
         toolchains = toolchains,
@@ -599,13 +599,13 @@ def _compile_swift_overlay(
                 cc_info.linking_context
                 for cc_info in (
                     overlay_info.deps.cc_infos +
-                    overlay_info.private_deps.cc_infos
+                    overlay_info.implementation_deps.cc_infos
                 )
             ] + [
                 overlay_info.linking_context
                 for overlay_info in (
                     overlay_info.deps.swift_overlay_infos +
-                    overlay_info.private_deps.swift_overlay_infos
+                    overlay_info.implementation_deps.swift_overlay_infos
                 )
             ],
             module_context = compile_result.module_context,

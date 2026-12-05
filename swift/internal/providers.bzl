@@ -85,6 +85,14 @@ List of strings. Features that should be disabled when compiling the overlay.
         "enabled_features": """\
 List of strings. Features that should be enabled when compiling the overlay.
 """,
+        "implementation_deps": """\
+A `struct` containing the following fields:
+
+*   `cc_infos`: A list of `CcInfo` providers from the overlay's `implementation_deps`
+    (or `private_deps`).
+*   `swift_infos`: A list of `SwiftInfo` providers from the overlay's
+    `implementation_deps` (or `private_deps`).
+""",
         "library_evolution": """\
 Bool. Whether to compile the overlay with library evolution enabled.
 """,
@@ -97,13 +105,6 @@ String. An optional custom Swift package name (`-package-name`) for the overlay.
 """,
         "plugins": """\
 A list of `SwiftCompilerPluginInfo` providers of the overlay's plug-ins.
-""",
-        "private_deps": """\
-A `struct` containing the following fields:
-
-*   `cc_infos`: A list of `CcInfo` providers from the overlay's `private_deps`.
-*   `swift_infos`: A list of `SwiftInfo` providers from the overlay's
-    `private_deps`.
 """,
         "alwayslink": """\
 Bool. Whether the overlay should always be included in the final binary's

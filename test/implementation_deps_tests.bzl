@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Tests for `swift_library.private_deps`."""
+"""Tests for `swift_library.implementation_deps`."""
 
 load(
     "@build_bazel_rules_swift//test/rules:provider_test.bzl",
@@ -21,8 +21,8 @@ load(
 
 visibility("private")
 
-def private_deps_test_suite(name, tags = []):
-    """Test suite for propagation behavior of `swift_library.private_deps`.
+def implementation_deps_test_suite(name, tags = []):
+    """Test suite for propagation behavior of `swift_library.implementation_deps`.
 
     Args:
         name: The base name to be used in targets created by this macro.
@@ -34,38 +34,53 @@ def private_deps_test_suite(name, tags = []):
     provider_test(
         name = "{}_private_swift_swiftmodules".format(name),
         expected_files = [
-            "test/fixtures/private_deps/private_swift.swiftmodule",
+            "test/fixtures/implementation_deps/private_swift.swiftmodule",
         ],
         field = "transitive_modules.swift!.swiftmodule",
         provider = "SwiftInfo",
         tags = all_tags,
-        target_under_test = "@build_bazel_rules_swift//test/fixtures/private_deps:private_swift",
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/implementation_deps:private_swift",
     )
 
     provider_test(
         name = "{}_public_swift_swiftmodules".format(name),
         expected_files = [
-            "test/fixtures/private_deps/public_swift.swiftmodule",
+            "test/fixtures/implementation_deps/public_swift.swiftmodule",
         ],
         field = "transitive_modules.swift!.swiftmodule",
         provider = "SwiftInfo",
         tags = all_tags,
-        target_under_test = "@build_bazel_rules_swift//test/fixtures/private_deps:public_swift",
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/implementation_deps:public_swift",
     )
 
     # The client module should propagate its own module and the one from `deps`,
-    # but not the one from `private_deps`.
+    # but not the one from `implementation_deps`.
     provider_test(
         name = "{}_client_swift_deps_swiftmodules".format(name),
         expected_files = [
-            "test/fixtures/private_deps/client_swift_deps.swiftmodule",
-            "test/fixtures/private_deps/public_swift.swiftmodule",
-            "-test/fixtures/private_deps/private_swift.swiftmodule",
+            "test/fixtures/implementation_deps/client_swift_deps.swiftmodule",
+            "test/fixtures/implementation_deps/public_swift.swiftmodule",
+            "-test/fixtures/implementation_deps/private_swift.swiftmodule",
         ],
         field = "transitive_modules.swift!.swiftmodule",
         provider = "SwiftInfo",
         tags = all_tags,
-        target_under_test = "@build_bazel_rules_swift//test/fixtures/private_deps:client_swift_deps",
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/implementation_deps:client_swift_deps",
+    )
+
+    # The deprecated `private_deps` attribute should behave identically to
+    # `implementation_deps`.
+    provider_test(
+        name = "{}_client_legacy_private_deps_swiftmodules".format(name),
+        expected_files = [
+            "test/fixtures/implementation_deps/client_legacy_private_deps.swiftmodule",
+            "test/fixtures/implementation_deps/public_swift.swiftmodule",
+            "-test/fixtures/implementation_deps/private_swift.swiftmodule",
+        ],
+        field = "transitive_modules.swift!.swiftmodule",
+        provider = "SwiftInfo",
+        tags = all_tags,
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/implementation_deps:client_legacy_private_deps",
     )
 
     # With private deps that are C++ libraries, we shouldn't propagate the
@@ -74,8 +89,8 @@ def private_deps_test_suite(name, tags = []):
     provider_test(
         name = "{}_client_cc_deps_headers".format(name),
         expected_files = [
-            "/test/fixtures/private_deps/public.h",
-            "-/test/fixtures/private_deps/private.h",
+            "/test/fixtures/implementation_deps/public.h",
+            "-/test/fixtures/implementation_deps/private.h",
             # Some C++ toolchains implicitly propagate standard library headers,
             # so we can't look for an exact match here.
             "*",
@@ -83,20 +98,20 @@ def private_deps_test_suite(name, tags = []):
         field = "compilation_context.headers",
         provider = "CcInfo",
         tags = all_tags,
-        target_under_test = "@build_bazel_rules_swift//test/fixtures/private_deps:client_cc_deps",
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/implementation_deps:client_cc_deps",
     )
 
     # Likewise, we shouldn't repropagate the C++ private deps' module maps.
     provider_test(
         name = "{}_client_cc_deps_modulemaps".format(name),
         expected_files = [
-            "/test/fixtures/private_deps/public_cc.swift.modulemap",
-            "-/test/fixtures/private_deps/private_cc.swift.modulemap",
+            "/test/fixtures/implementation_deps/public_cc.swift.modulemap",
+            "-/test/fixtures/implementation_deps/private_cc.swift.modulemap",
         ],
         field = "transitive_modules.clang!.module_map!",
         provider = "SwiftInfo",
         tags = all_tags,
-        target_under_test = "@build_bazel_rules_swift//test/fixtures/private_deps:client_cc_deps",
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/implementation_deps:client_cc_deps",
     )
 
     # Make sure we don't also lose linking information when handling C++ private
@@ -105,8 +120,8 @@ def private_deps_test_suite(name, tags = []):
     provider_test(
         name = "{}_client_cc_deps_libraries".format(name),
         expected_files = [
-            "/test/fixtures/private_deps/libprivate_cc.a",
-            "/test/fixtures/private_deps/libpublic_cc.a",
+            "/test/fixtures/implementation_deps/libprivate_cc.a",
+            "/test/fixtures/implementation_deps/libpublic_cc.a",
             # There may be other libraries here, like implicit toolchain
             # dependencies, which we need to ignore.
             "*",
@@ -114,7 +129,7 @@ def private_deps_test_suite(name, tags = []):
         field = "linking_context.linker_inputs.libraries.static_library!",
         provider = "CcInfo",
         tags = all_tags,
-        target_under_test = "@build_bazel_rules_swift//test/fixtures/private_deps:client_cc_deps",
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/implementation_deps:client_cc_deps",
     )
 
     native.test_suite(

@@ -35,6 +35,7 @@ validated against a module mapping.
 def _swift_module_mapping_test_module_collector_impl(target, aspect_ctx):
     deps = (
         getattr(aspect_ctx.rule.attr, "deps", []) +
+        getattr(aspect_ctx.rule.attr, "implementation_deps", []) +
         getattr(aspect_ctx.rule.attr, "private_deps", [])
     )
 
@@ -71,6 +72,7 @@ def _swift_module_mapping_test_module_collector_impl(target, aspect_ctx):
 _swift_module_mapping_test_module_collector = aspect(
     attr_aspects = [
         "deps",
+        "implementation_deps",
         "private_deps",
     ],
     implementation = _swift_module_mapping_test_module_collector_impl,

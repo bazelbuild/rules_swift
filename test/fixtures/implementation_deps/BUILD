@@ -32,6 +32,19 @@ swift_library(
     name = "client_swift_deps",
     srcs = ["Empty.swift"],
     generates_header = True,
+    tags = FIXTURE_TAGS,
+    deps = [
+        ":public_swift",
+    ],
+    implementation_deps = [
+        ":private_swift",
+    ],
+)
+
+swift_library(
+    name = "client_legacy_private_deps",
+    srcs = ["Empty.swift"],
+    generates_header = True,
     private_deps = [
         ":private_swift",
     ],
@@ -81,12 +94,12 @@ swift_library(
     # conditionally checking for it in the transitive modules on just those
     # platforms.
     generates_header = False,
-    private_deps = [
-        ":private_cc",
-    ],
     tags = FIXTURE_TAGS,
     deps = [
         ":public_cc",
+    ],
+    implementation_deps = [
+        ":private_cc",
     ],
 )
 
