@@ -427,17 +427,7 @@ def _swift_windows_linkopts_cc_info(
             "-LIBPATH:{}".format(paths.join(sdkroot, "..", "..", "Library", "Testing-{}".format(swift_testing_version), "usr", "lib", "swift", "windows", arch)),
         )
 
-    return CcInfo(
-        linking_context = cc_common.create_linking_context(
-            linker_inputs = depset([
-                cc_common.create_linker_input(
-                    owner = toolchain_label,
-                    user_link_flags = linkopts,
-                    additional_inputs = depset(linker_inputs),
-                ),
-            ]),
-        ),
-    )
+    return _swift_sdk_linkopts_cc_info(toolchain_label, linkopts, linker_inputs)
 
 def _swift_unix_linkopts_cc_info(
         ctx,
