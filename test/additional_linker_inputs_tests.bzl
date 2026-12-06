@@ -1,6 +1,7 @@
 """Tests for swift_binary's additional_linker_inputs attribute."""
 
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "unittest")
+load("//test/rules:action_inputs_test.bzl", "make_action_inputs_test_rule")
 
 def _swift_binary_additional_linker_inputs_test_impl(ctx):
     env = analysistest.begin(ctx)
@@ -77,14 +78,9 @@ swift_binary_additional_linker_inputs_test = analysistest.make(
     },
 )
 
-swift_binary_windows_toolchain_linker_inputs_test = analysistest.make(
-    _swift_binary_additional_linker_inputs_test_impl,
-    attrs = {
-        "expected_additional_inputs": attr.string_list(),
-        "expected_linkopts": attr.string_list(),
-    },
+swift_binary_windows_toolchain_linker_inputs_test = make_action_inputs_test_rule(
     config_settings = {
-        "//command_line_option:extra_toolchains": ["//test/fixtures/toolchains:toolchain_windows_x86_64_with_linker_inputs"],
+        "//command_line_option:extra_toolchains": ["//test/fixtures/toolchains:toolchain_windows_x86_64_with_sdkroot"],
     },
 )
 
@@ -117,9 +113,10 @@ def additional_linker_inputs_test_suite(name, tags = []):
     # that is not installed on the host is available to the linker.
     swift_binary_windows_toolchain_linker_inputs_test(
         name = "{}_windows_toolchain_linker_inputs".format(name),
-        target_under_test = "//test/fixtures/linking:bin_without_additional_linker_inputs",
-        expected_additional_inputs = ["test/fixtures/toolchains/fake_sdk.lib"],
+        expected_inputs = ["test/fixtures/toolchains/fake_sdk.lib"],
+        mnemonic = "CppLink",
         tags = all_tags,
+        target_under_test = "//test/fixtures/linking:bin_without_additional_linker_inputs",
     )
 
     native.test_suite(
