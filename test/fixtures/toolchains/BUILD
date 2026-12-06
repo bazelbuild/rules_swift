@@ -27,6 +27,7 @@ swift_toolchain(
     name = "_toolchain_windows_x86_64_with_sdkroot",
     arch = "x86_64",
     env = {"Path": ""},
+    linker_inputs = ["fake_sdk.lib"],
     os = "windows",
     parsed_version = "6.3",
     root = ".",

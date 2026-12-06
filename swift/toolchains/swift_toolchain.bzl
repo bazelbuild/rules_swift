@@ -377,7 +377,8 @@ def _swift_windows_linkopts_cc_info(
         sdkroot,
         xctest_version,
         swift_testing_version,
-        toolchain_label):
+        toolchain_label,
+        linker_inputs):
     """Returns a `CcInfo` containing flags that should be passed to the linker.
 
     The provider returned by this function will be used as an implicit
@@ -392,6 +393,8 @@ def _swift_windows_linkopts_cc_info(
             building against.
         toolchain_label: The label of the Swift toolchain that will act as the
             owner of the linker input propagating the flags.
+        linker_inputs: `File`s that link actions using these flags need, such
+            as import libraries from an SDK that is not installed on the host.
 
     Returns:
         A `CcInfo` provider that will provide linker flags to binaries that
@@ -424,16 +427,7 @@ def _swift_windows_linkopts_cc_info(
             "-LIBPATH:{}".format(paths.join(sdkroot, "..", "..", "Library", "Testing-{}".format(swift_testing_version), "usr", "lib", "swift", "windows", arch)),
         )
 
-    return CcInfo(
-        linking_context = cc_common.create_linking_context(
-            linker_inputs = depset([
-                cc_common.create_linker_input(
-                    owner = toolchain_label,
-                    user_link_flags = linkopts,
-                ),
-            ]),
-        ),
-    )
+    return _swift_sdk_linkopts_cc_info(toolchain_label, linkopts, linker_inputs)
 
 def _swift_unix_linkopts_cc_info(
         ctx,
@@ -604,20 +598,16 @@ def _swift_sdk_linkopts_cc_info(
         toolchain_label,
         linkopts,
         linker_inputs):
-    """Returns a `CcInfo` with linker flags supplied by the toolchain target.
-
-    Used for toolchains whose Swift runtime libraries come from a Swift SDK
-    rather than from the host toolchain or system; the repository that defines
-    the toolchain provides the exact search paths and runtime objects to link.
+    """Packages linker arguments and additional input files in a `CcInfo`.
 
     Args:
         toolchain_label: The label that owns the propagated linker input.
-        linkopts: Linker flags from the toolchain's `linkopts` attribute.
-        linker_inputs: `File`s that link actions using these flags need.
+        linkopts: Arguments to pass to the linker, in order.
+        linker_inputs: Additional `File`s to make available to the link action.
 
     Returns:
-        A `CcInfo` that propagates the flags to binaries depending on Swift
-        targets.
+        A `CcInfo` that propagates the arguments and files to binaries
+        depending on Swift targets.
     """
     return CcInfo(
         linking_context = cc_common.create_linking_context(
@@ -790,6 +780,7 @@ def _swift_toolchain_impl(ctx):
             ctx.attr.xctest_version,
             ctx.attr.swift_testing_version,
             ctx.label,
+            ctx.files.linker_inputs,
         )
     elif ctx.attr.os == "none":
         swift_linkopts_cc_info = CcInfo()
@@ -1055,8 +1046,11 @@ requesting or disabling features.
             "linker_inputs": attr.label_list(
                 allow_files = True,
                 doc = """\
-Files that must be available to link actions when `linkopts` is set, such as
-the Swift runtime libraries of a Swift SDK.
+Files that must be available to link actions, such as the Swift runtime
+libraries of a Swift SDK when `linkopts` is set, or the import libraries of a
+Windows SDK that is not installed on the host. This is used when `os` is
+`android`, `wasi` or `windows`; toolchains for other operating systems ignore
+it.
 """,
             ),
             "linkopts": attr.string_list(
