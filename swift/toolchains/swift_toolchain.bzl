@@ -598,20 +598,16 @@ def _swift_sdk_linkopts_cc_info(
         toolchain_label,
         linkopts,
         linker_inputs):
-    """Returns a `CcInfo` with linker flags supplied by the toolchain target.
-
-    Used for toolchains whose Swift runtime libraries come from a Swift SDK
-    rather than from the host toolchain or system; the repository that defines
-    the toolchain provides the exact search paths and runtime objects to link.
+    """Packages linker arguments and additional input files in a `CcInfo`.
 
     Args:
         toolchain_label: The label that owns the propagated linker input.
-        linkopts: Linker flags from the toolchain's `linkopts` attribute.
-        linker_inputs: `File`s that link actions using these flags need.
+        linkopts: Arguments to pass to the linker, in order.
+        linker_inputs: Additional `File`s to make available to the link action.
 
     Returns:
-        A `CcInfo` that propagates the flags to binaries depending on Swift
-        targets.
+        A `CcInfo` that propagates the arguments and files to binaries
+        depending on Swift targets.
     """
     return CcInfo(
         linking_context = cc_common.create_linking_context(
