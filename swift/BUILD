@@ -60,7 +60,9 @@ bzl_library(
         "//swift/internal:toolchain_utils",
         "//swift/internal:utils",
         "@bazel_skylib//lib:paths",
-        "@rules_cc//cc/common",
+        "@rules_cc//cc/common:cc_common",
+        "@rules_cc//cc/common:cc_helper",
+        "@rules_cc//cc/common:cc_info",
     ],
 )
 
@@ -81,7 +83,9 @@ bzl_library(
         "//swift/internal:swift_interop_info",
         "//swift/internal:toolchain_utils",
         "//swift/internal:utils",
-        "@rules_cc//cc/common",
+        "@rules_cc//cc/common:cc_common",
+        "@rules_cc//cc/common:cc_info",
+        "@rules_cc//cc/common:objc_info",
     ],
 )
 
@@ -116,7 +120,8 @@ bzl_library(
         "@apple_support//lib:lipo",
         "@apple_support//lib:transitions",
         "@bazel_skylib//lib:dicts",
-        "@rules_cc//cc/common",
+        "@rules_cc//cc/common:cc_common",
+        "@rules_cc//cc/common:cc_info",
     ],
 )
 
@@ -168,7 +173,8 @@ bzl_library(
         "//swift/internal:toolchain_utils",
         "//swift/internal:utils",
         "@bazel_skylib//lib:dicts",
-        "@rules_cc//cc/common",
+        "@rules_cc//cc/common:cc_common",
+        "@rules_cc//cc/common:cc_info",
     ],
 )
 
@@ -207,7 +213,7 @@ bzl_library(
         "//swift/internal:utils",
         "@bazel_skylib//lib:dicts",
         "@bazel_skylib//lib:sets",
-        "@rules_cc//cc/common",
+        "@rules_cc//cc/common:cc_info",
     ],
 )
 
@@ -220,7 +226,9 @@ bzl_library(
         "//swift/internal:attrs",
         "//swift/internal:toolchain_utils",
         "//swift/internal:utils",
-        "@rules_cc//cc/common",
+        "@rules_cc//cc/common:cc_common",
+        "@rules_cc//cc/common:cc_info",
+        "@rules_cc//cc/common:objc_info",
     ],
 )
 
@@ -252,7 +260,7 @@ bzl_library(
         "//swift/internal:providers",
         "//swift/internal:toolchain_utils",
         "//swift/internal:utils",
-        "@rules_cc//cc/common",
+        "@rules_cc//cc/common:cc_info",
     ],
 )
 
@@ -292,7 +300,8 @@ bzl_library(
         "//swift/internal:features",
         "//swift/internal:interface_synthesizing",
         "//swift/internal:toolchain_utils",
-        "@rules_cc//cc/common",
+        "@rules_cc//cc/common:cc_common",
+        "@rules_cc//cc/common:cc_info",
     ],
 )
 
@@ -316,7 +325,8 @@ bzl_library(
         "//swift/internal:utils",
         "@bazel_skylib//lib:dicts",
         "@bazel_skylib//lib:paths",
-        "@rules_cc//cc/common",
+        "@rules_cc//cc/common:cc_common",
+        "@rules_cc//cc/common:cc_info",
     ],
 )
 
