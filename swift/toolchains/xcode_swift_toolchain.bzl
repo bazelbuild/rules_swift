@@ -1105,9 +1105,8 @@ for incremental compilation using a persistent mode.
             executable = True,
         ),
         "_xcode_config": attr.label(
-            default = configuration_field(
-                name = "xcode_config_label",
-                fragment = "apple",
+            default = Label(
+                "@build_bazel_apple_support//xcode:version_config",
             ),
         ),
     },

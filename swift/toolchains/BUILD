@@ -32,7 +32,8 @@ bzl_library(
         "@bazel_skylib//rules:common_settings",
         "@build_bazel_apple_support//lib:apple_support",
         "@build_bazel_apple_support//xcode:providers",
-        "@rules_cc//cc/common",
+        "@rules_cc//cc/common:cc_common",
+        "@rules_cc//cc/common:cc_info",
     ],
 )
 
