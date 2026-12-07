@@ -328,12 +328,13 @@ bazel_dep(name = "rules_java", version = "9.3.0", dev_dependency = True)
 bazel_dep(name = "rules_jvm_external", version = "7.1", dev_dependency = True)
 bazel_dep(name = "rules_kotlin", version = "2.2.2", dev_dependency = True)
 
-# TODO: Remove once a release includes https://github.com/bazel-contrib/rules_jvm_external/pull/1620.
+# TODO: Remove once a release includes the rules_java 10 fix:
+# https://github.com/bazel-contrib/rules_jvm_external/pull/1666
 archive_override(
     module_name = "rules_jvm_external",
-    integrity = "sha256-xLO0uCpzSupyXT3DmAKQNvLEKIg2OzTl0yyIkSwjDC0=",
-    strip_prefix = "rules_jvm_external-e98a2bcebf3038243243941f458fefe940e980fb",
-    urls = ["https://github.com/bazel-contrib/rules_jvm_external/archive/e98a2bcebf3038243243941f458fefe940e980fb.tar.gz"],
+    integrity = "sha256-csIvwI2Jd6uhmcFXv+6887e7qme/UheP8bfi1/JehJU=",
+    strip_prefix = "rules_jvm_external-7008224db92bc9c18f762706f65e128857de2a34",
+    urls = ["https://github.com/bazel-contrib/rules_jvm_external/archive/7008224db92bc9c18f762706f65e128857de2a34.tar.gz"],
 )
 
 swift.android_sdk()
