@@ -233,7 +233,10 @@ public final class SwiftTestingRunner: Sendable {
       }
       XUnitTestRecorder.shared.recordTestIssue(
         nameComponents: nameComponents,
-        issue: RecordedIssue(kind: .failure, reason: SwiftTestingRunner.failureReason(for: payload)))
+        issue: RecordedIssue(
+          kind: .failure,
+          reason: SwiftTestingRunner.failureReason(for: payload),
+          details: SwiftTestingRunner.failureDetails(for: payload)))
 
     default:
       break
@@ -316,6 +319,103 @@ public final class SwiftTestingRunner: Sendable {
       }
     }
     return reason
+  }
+
+  /// The deepest level of nesting at which a `messages` detail line is indented. Messages that
+  /// claim to be nested deeper are indented as if they were at this level.
+  package static let maximumDetailIndentation = 16
+
+  /// Returns the lines that swift-testing prints to the console below the main message of the issue
+  /// in the given `issueRecorded` event payload: the difference between compared collections, the
+  /// test author's comments, and the runtime values of the failed expectation's expression and its
+  /// subexpressions. Each line is indented by two spaces per level of nesting below the main
+  /// message.
+  ///
+  /// Schemas before 6.5 carry these lines in `messages`, after the `fail` message. Starting with
+  /// 6.5, `messages` is omitted by default (see `failureReason(for:)`), so the lines are rebuilt
+  /// from the structured `issue.expression` tree instead. That tree has no counterpart of the
+  /// collection difference, and the comments are already part of the reason.
+  public static func failureDetails(for payload: [String: JSON]) -> [String] {
+    if case .array(let messages) = payload["messages"],
+      let failIndex = messages.firstIndex(where: {
+        guard case .object(let message) = $0, case .string("fail") = message["symbol"] else {
+          return false
+        }
+        return true
+      })
+    {
+      var details: [String] = []
+      for case .object(let message) in messages[(failIndex + 1)...] {
+        guard case .string(let text) = message["text"] else { continue }
+        switch message["symbol"] {
+        case .string("details"), .string("difference"):
+          break
+        default:
+          continue
+        }
+        // `_indentation` is an experimental field, which schemas 6.3 and later only include when
+        // the `SWT_EXPERIMENTAL_EVENT_STREAM_FIELDS_ENABLED` environment variable is set. Without
+        // it the lines are not nested. The value is decoded from JSON, so bound it: a negative or
+        // huge value must not crash the runner while it is reporting a failure.
+        var depth = 1
+        if case .number(let indentation) = message["_indentation"] {
+          depth += min(max(indentation.intValue, 0), maximumDetailIndentation)
+        }
+        appendDetail(text, depth: depth, to: &details)
+      }
+      return details
+    }
+
+    var details: [String] = []
+    if case .object(let issue) = payload["issue"],
+      case .object(let expression) = issue["expression"]
+    {
+      appendDetails(forExpression: expression, depth: 1, to: &details)
+    }
+    return details
+  }
+
+  /// Appends the expanded description of the given encoded expression, followed by those of its
+  /// subexpressions, to `details`.
+  ///
+  /// This mirrors what swift-testing does to produce the `details` messages of an `issueRecorded`
+  /// event (`Event.HumanReadableOutputRecorder.record(_:in:configuration:)` and
+  /// `Expression.expandedDescription(verbose:)` in swift-testing), except that it cannot leave out
+  /// the value of a function-typed expression, because the encoded expression does not say whether
+  /// its value is a function.
+  private static func appendDetails(
+    forExpression expression: [String: JSON], depth: Int, to details: inout [String]
+  ) {
+    guard case .string(let sourceCode) = expression["sourceCode"] else {
+      return
+    }
+    var description = sourceCode
+    if case .string(let value) = expression["value"] {
+      if value != sourceCode {
+        description += " \u{2192} \(value)"
+      }
+    } else {
+      description += " \u{2192} <not evaluated>"
+    }
+    // An expression whose value reads the same as its source code (a literal, for example) adds
+    // nothing to the main message, which already contains the source code.
+    if description != sourceCode {
+      appendDetail(description, depth: depth, to: &details)
+    }
+    if case .array(let children) = expression["children"] {
+      for case .object(let child) in children {
+        appendDetails(forExpression: child, depth: depth + 1, to: &details)
+      }
+    }
+  }
+
+  /// Appends the given text to `details` as one line per line of text, each indented by two spaces
+  /// per level of `depth`.
+  private static func appendDetail(_ text: String, depth: Int, to details: inout [String]) {
+    let indentation = String(repeating: "  ", count: depth)
+    for line in text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline) {
+      details.append(indentation + line)
+    }
   }
 
   /// Builds the `listTests` configuration JSON sent to the swift-testing ABI entry point.

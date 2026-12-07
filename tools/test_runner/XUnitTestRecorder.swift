@@ -29,9 +29,14 @@ public struct RecordedIssue: Sendable {
   /// A descriptive message that explains the issue.
   public var reason: String
 
-  public init(kind: Kind, reason: String) {
+  /// Additional lines that elaborate on `reason`, such as the runtime values of the subexpressions
+  /// of a failed expectation. Each element is one line, already indented relative to `reason`.
+  public var details: [String]
+
+  public init(kind: Kind, reason: String, details: [String] = []) {
     self.kind = kind
     self.reason = reason
+    self.details = details
   }
 }
 
@@ -142,10 +147,23 @@ public final class XUnitTestRecorder: Sendable {
             """#
         }
         for issue in testInfo.issues {
-          output += #"""
-            \#(indentation)  <\#(issue.kind.rawValue) message="\#(xmlEscaping: issue.reason)"/>
+          let tag = issue.kind.rawValue
+          if issue.details.isEmpty {
+            output += #"""
+              \#(indentation)  <\#(tag) message="\#(xmlEscaping: issue.reason)"/>
 
-            """#
+              """#
+          } else {
+            // XML parsers normalize line breaks in attribute values to spaces, so the details go in
+            // the element's text instead. The text repeats the reason so that it reads like the
+            // console output on its own. Whitespace in text is significant, so the text is neither
+            // indented with the surrounding elements nor followed by a line break.
+            let text = ([issue.reason] + issue.details).joined(separator: "\n")
+            output += #"""
+              \#(indentation)  <\#(tag) message="\#(xmlEscaping: issue.reason)">\#(xmlEscaping: text)</\#(tag)>
+
+              """#
+          }
         }
         output += #"""
           \#(indentation)</testcase>

@@ -299,6 +299,115 @@ struct TestRunnerTests {
     #expect(SwiftTestingRunner.failureReason(for: payload) == expectedReason)
   }
 
+  @Test(
+    arguments: [
+      // Schema < 6.5: the lines are the `difference` and `details` messages after the `fail`
+      // message, nested by `_indentation` when the experimental field is present.
+      (
+        [
+          "issue": ["isKnown": false],
+          "messages": [
+            ["symbol": "fail", "text": "Expectation failed: a == b"],
+            ["symbol": "difference", "text": "inserted [3], removed [2]"],
+            ["symbol": "details", "text": "arrays differ"],
+            ["symbol": "details", "text": "a == b \u{2192} false"],
+            ["symbol": "details", "text": "a \u{2192} [1, 2]", "_indentation": 1],
+            ["symbol": "details", "text": "b \u{2192} [1, 3]", "_indentation": 1],
+          ],
+        ],
+        [
+          "  inserted [3], removed [2]",
+          "  arrays differ",
+          "  a == b \u{2192} false",
+          "    a \u{2192} [1, 2]",
+          "    b \u{2192} [1, 3]",
+        ]
+      ),
+      // Messages before the `fail` message and with other symbols are not details, and a
+      // multi-line message becomes one line per line of text.
+      (
+        [
+          "issue": ["isKnown": false],
+          "messages": [
+            ["symbol": "details", "text": "not about this issue"],
+            ["symbol": "fail", "text": "Expectation failed: s.isEmpty"],
+            ["symbol": "default", "text": "not a detail"],
+            ["symbol": "details", "text": "s \u{2192} line one\nline two"],
+          ],
+        ],
+        ["  s \u{2192} line one", "  line two"]
+      ),
+      // `_indentation` is bounded so that a negative or huge value cannot crash the runner.
+      (
+        [
+          "issue": ["isKnown": false],
+          "messages": [
+            ["symbol": "fail", "text": "Expectation failed: a == b"],
+            ["symbol": "details", "text": "negative", "_indentation": -3],
+            ["symbol": "details", "text": "huge", "_indentation": .number(Int.max)],
+          ],
+        ],
+        [
+          "  negative",
+          String(repeating: "  ", count: 1 + SwiftTestingRunner.maximumDetailIndentation) + "huge",
+        ]
+      ),
+      (
+        [
+          "issue": ["isKnown": false],
+          "messages": [["symbol": "fail", "text": "Caught error: MyError()"]],
+        ],
+        []
+      ),
+      // Schema >= 6.5: no `messages`, so render the expression tree. Expressions whose value reads
+      // the same as their source code are left out, and ones without a value were not evaluated.
+      (
+        [
+          "issue": [
+            "severity": "error",
+            "isFailure": true,
+            "expression": [
+              "sourceCode": "a.count == 2 && b",
+              "value": "false",
+              "children": [
+                [
+                  "sourceCode": "a.count == 2",
+                  "value": "false",
+                  "children": [
+                    [
+                      "sourceCode": "a.count",
+                      "value": "3",
+                      "children": [["sourceCode": "a", "value": "[1, 2, 3]"]],
+                    ],
+                    ["sourceCode": "2", "value": "2"],
+                  ],
+                ],
+                ["sourceCode": "b"],
+              ],
+            ],
+          ],
+          "comments": ["already in the reason"],
+        ],
+        [
+          "  a.count == 2 && b \u{2192} false",
+          "    a.count == 2 \u{2192} false",
+          "      a.count \u{2192} 3",
+          "        a \u{2192} [1, 2, 3]",
+          "    b \u{2192} <not evaluated>",
+        ]
+      ),
+      (
+        ["issue": ["severity": "error", "isFailure": true, "error": ["description": "MyError()"]]],
+        []
+      ),
+    ] as [([String: JSON], [String])]
+  )
+  func `SwiftTestingRunner failure details across JSON schema versions`(
+    payload: [String: JSON], expectedDetails: [String]
+  ) {
+    #expect(SwiftTestingRunner.failureDetails(for: payload) == expectedDetails)
+  }
+
   @Test func `XUnitTestRecorder tracks issues and writes XML`() throws {
     let recorder = XUnitTestRecorder()
     #expect(!recorder.didTestsRun)
@@ -325,6 +434,16 @@ struct TestRunnerTests {
     recorder.recordTestEnded(nameComponents: ["MySuite<1>", "testFail&Error"], time: end)
     #expect(recorder.hasFailure)
 
+    recorder.recordTestStarted(nameComponents: ["MySuite<1>", "testFailWithDetails"], time: start)
+    recorder.recordTestIssue(
+      nameComponents: ["MySuite<1>", "testFailWithDetails"],
+      issue: RecordedIssue(
+        kind: .failure,
+        reason: "Expectation failed: a < b",
+        details: ["  a < b \u{2192} false", "    a \u{2192} \"x\" & 'y'"])
+    )
+    recorder.recordTestEnded(nameComponents: ["MySuite<1>", "testFailWithDetails"], time: end)
+
     let xmlURL = FileManager.default.temporaryDirectory.appendingPathComponent(
       "\(UUID().uuidString).xml"
     )
@@ -342,6 +461,16 @@ struct TestRunnerTests {
     #expect(
       xml.contains(
         "<failure message=\"expected 1 &lt; 2 &amp; &apos;ok&apos;\"/>"
+      )
+    )
+    // Details go in the element's text, below a copy of the reason and without added whitespace.
+    #expect(
+      xml.contains(
+        """
+        <failure message="Expectation failed: a &lt; b">Expectation failed: a &lt; b
+          a &lt; b \u{2192} false
+            a \u{2192} &quot;x&quot; &amp; &apos;y&apos;</failure>
+        """
       )
     )
   }
