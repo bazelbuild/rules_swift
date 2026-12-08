@@ -859,8 +859,10 @@ def compile(
             for plugin in used_plugins
         ])
     else:
+        # We keep `plugins` first since Swift uses the first match for a module name.
         compiler_plugins = depset(
             direct = plugins,
+            order = "preorder",
             transitive = [transitive_module_inputs.compiler_plugins],
         )
         compiler_plugin_executables = depset(
