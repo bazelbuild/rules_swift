@@ -160,23 +160,28 @@ def _explicit_swift_module_map_info(
     ):
         module_contexts = transitive_modules
         filename = "{}.swift-explicit-module-map.json".format(target_name)
-    elif is_feature_enabled(
-        feature_configuration = feature_configuration,
-        feature_name = SWIFT_FEATURE_USE_C_MODULES,
-    ):
-        # Keep non-system Swift deps on search paths, but include system
-        # modules to make sure everything loads them with the same behavior
+    else:
+        use_c_modules = is_feature_enabled(
+            feature_configuration = feature_configuration,
+            feature_name = SWIFT_FEATURE_USE_C_MODULES,
+        )
+
+        # Keep other Swift deps on search paths. Include system modules (with
+        # C modules) so everything loads them with the same behavior. Include
+        # framework modules too: they also stay on the `-I` search path, but
+        # the map entry wins, so the compiler loads them as frameworks and
+        # writes the `-framework` autolink entry.
         module_contexts = [
             module
             for module in transitive_modules
-            if module.is_system
+            if (use_c_modules and module.is_system) or
+               (module.is_framework and module.swift and
+                not module.is_system)
         ]
         if not module_contexts:
             return struct(file = None, inputs = [])
 
         filename = "{}.swift-system-explicit-module-map.json".format(target_name)
-    else:
-        return struct(file = None, inputs = [])
 
     explicit_swift_module_map_file = actions.declare_file(filename)
     write_explicit_swift_module_map_file(
