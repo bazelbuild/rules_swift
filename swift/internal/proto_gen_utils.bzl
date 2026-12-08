@@ -18,7 +18,7 @@ visibility([
     "@build_bazel_rules_swift//swift/...",
 ])
 
-def swift_proto_lang_toolchain_label() -> Label:
+def swift_proto_lang_toolchain_label():
     """A `Label` for the `proto_lang_toolchain` target for Swift Protos
 
     This data is needed for both the aspect and the rule itself, so this

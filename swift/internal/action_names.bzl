@@ -49,7 +49,7 @@ SWIFT_ACTION_SYMBOL_GRAPH_EXTRACT = "SwiftSymbolGraphExtract"
 # Synthesizes the Swift interface from a compiled module.
 SWIFT_ACTION_SYNTHESIZE_INTERFACE = "SwiftSynthesizeInterface"
 
-def all_action_names() -> tuple[str, ...]:
+def all_action_names():
     """A convenience function to return all actions defined by this rule set."""
     return (
         SWIFT_ACTION_COMPILE,
@@ -62,7 +62,7 @@ def all_action_names() -> tuple[str, ...]:
         SWIFT_ACTION_SYNTHESIZE_INTERFACE,
     )
 
-def all_compile_action_names() -> list[str]:
+def all_compile_action_names():
     """Returns all actions that compile source files."""
     return [
         SWIFT_ACTION_COMPILE,

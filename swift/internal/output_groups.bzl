@@ -18,13 +18,7 @@ visibility([
     "@build_bazel_rules_swift//swift/...",
 ])
 
-type SupplementalCompilationOutputs = struct[{
-    "const_values_files": Sequence[File],
-    "macro_expansion_directories": Sequence[File],
-}]
-
-def supplemental_compilation_output_groups(
-        *supplemental_outputs: SupplementalCompilationOutputs) -> dict[str, depset]:
+def supplemental_compilation_output_groups(*supplemental_outputs):
     """Computes output groups from supplemental compilation outputs.
 
     Args:
@@ -36,8 +30,8 @@ def supplemental_compilation_output_groups(
         depsets of `File`s, which is suitable to be `**kwargs`-expanded into an
         `OutputGroupInfo` provider.
     """
-    macro_expansion_directories: list[File] = []
-    const_values_files: list[File] = []
+    macro_expansion_directories = []
+    const_values_files = []
 
     for outputs in supplemental_outputs:
         if outputs.macro_expansion_directories:
@@ -45,7 +39,7 @@ def supplemental_compilation_output_groups(
         if outputs.const_values_files:
             const_values_files.extend(outputs.const_values_files)
 
-    output_groups: dict[str, depset] = {}
+    output_groups = {}
     if macro_expansion_directories:
         output_groups["macro_expansions"] = depset(macro_expansion_directories)
     if const_values_files:

@@ -19,14 +19,7 @@ visibility([
     "@build_bazel_rules_swift//test/...",
 ])
 
-type PackageSpec = struct[{
-    "excluded": bool,
-    "match_subpackages": bool,
-    "package": str,
-    "workspace_name": str,
-}]
-
-def _parse_package_spec(*, package_spec: str, workspace_name: str) -> PackageSpec:
+def _parse_package_spec(*, package_spec, workspace_name):
     """Parses a package spec from a string into a structured form.
 
     Args:
@@ -85,10 +78,7 @@ def _parse_package_spec(*, package_spec: str, workspace_name: str) -> PackageSpe
         workspace_name = workspace_name,
     )
 
-def parse_package_specs(
-        *,
-        package_specs: Sequence[str],
-        workspace_name: str) -> list[PackageSpec]:
+def parse_package_specs(*, package_specs, workspace_name):
     """Parses a list of package specs from strings into a structured form.
 
     Args:
@@ -119,10 +109,7 @@ def parse_package_specs(
         for package_spec in package_specs
     ]
 
-def _label_matches_package_spec_ignoring_exclusion(
-        *,
-        label: Label,
-        package_spec: PackageSpec) -> bool:
+def _label_matches_package_spec_ignoring_exclusion(*, label, package_spec):
     """Returns a value indicating whether the label matches the package spec.
 
     This method ignores whether the package spec is an exclusion or not, because
@@ -159,10 +146,7 @@ def _label_matches_package_spec_ignoring_exclusion(
             package == package_spec.package
         )
 
-def label_matches_package_specs(
-        *,
-        label: Label,
-        package_specs: Sequence[PackageSpec]) -> bool:
+def label_matches_package_specs(*, label, package_specs):
     """Returns a value indicating if a label matches a list of package specs.
 
     Args:

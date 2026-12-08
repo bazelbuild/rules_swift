@@ -18,10 +18,10 @@ visibility([
     "@build_bazel_rules_swift//swift/toolchains/...",
 ])
 
-_WARNINGS_AS_ERRORS_IDENTIFIERS: list[str] = [
+_WARNINGS_AS_ERRORS_IDENTIFIERS = [
 ]
 
-def default_warnings_as_errors_features() -> list[str]:
+def default_warnings_as_errors_features():
     """Returns features to upgrade warnings to errors."""
     return [
         "swift.werror.{}".format(id)
