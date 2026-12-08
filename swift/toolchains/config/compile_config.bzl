@@ -956,7 +956,6 @@ def compile_action_configs(
             configurators = [
                 _explicit_swift_module_map_configurator,
             ],
-            features = [SWIFT_FEATURE_USE_C_MODULES],
             not_features = [SWIFT_FEATURE_USE_EXPLICIT_SWIFT_MODULE_MAP],  # If this feature is enabled we still use this file just with more contents
         ),
         ActionConfigInfo(
@@ -968,7 +967,6 @@ def compile_action_configs(
                     is_frontend = True,
                 ),
             ],
-            features = [SWIFT_FEATURE_USE_C_MODULES],
             not_features = [SWIFT_FEATURE_USE_EXPLICIT_SWIFT_MODULE_MAP],  # If this feature is enabled we still use this file just with more contents
         ),
         ActionConfigInfo(
