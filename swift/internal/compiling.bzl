@@ -673,9 +673,8 @@ def compile(
     all_swift_infos = (
         swift_infos_to_propagate + private_swift_infos + implicit_swift_infos
     )
-    merged_swift_info = SwiftInfo(swift_infos = all_swift_infos)
     compilation_swift_info = SwiftInfo(
-        swift_infos = [merged_swift_info] + extra_swift_infos,
+        swift_infos = all_swift_infos + list(extra_swift_infos),
     )
     transitive_module_inputs = compilation_swift_info.transitive_module_inputs
     transitive_modules = compilation_swift_info.transitive_modules
