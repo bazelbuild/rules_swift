@@ -4,6 +4,7 @@ load("//swift:swift_import.bzl", "swift_import")
 load("//swift:swift_library.bzl", "swift_library")
 load("//test:transitions.bzl", "transition_binary")
 load("//test/fixtures:common.bzl", "FIXTURE_TAGS")
+load(":framework_module.bzl", "framework_module")
 
 package(
     default_testonly = True,
@@ -89,6 +90,30 @@ swift_library(
     module_name = "FrameworkClient",
     tags = FIXTURE_TAGS,
     deps = [":framework_toy_module"],
+)
+
+transition_binary(
+    name = "mixed_library_with_pcm",
+    tags = FIXTURE_TAGS,
+    target = "//test/fixtures/mixed_language:MixedLibraryWithTestOnlyDeps",
+    transitive_features = ["swift.emit_c_module"],
+)
+
+framework_module(
+    name = "mixed_framework",
+    library = ":mixed_library_with_pcm",
+    tags = FIXTURE_TAGS,
+)
+
+swift_library(
+    name = "mixed_framework_client",
+    srcs = ["MixedFrameworkClient.swift"],
+    features = [
+        "-swift.use_c_modules",
+        "-swift.use_explicit_swift_module_map",
+    ],
+    tags = FIXTURE_TAGS,
+    deps = [":mixed_framework"],
 )
 
 swift_extract_symbol_graph(

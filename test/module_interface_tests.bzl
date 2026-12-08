@@ -242,6 +242,13 @@ def module_interface_test_suite(name, tags = []):
         target_compatible_with = ["@platforms//os:macos"],
     )
 
+    build_test(
+        name = "{}_mixed_framework_implicit_clang_import".format(name),
+        targets = ["//test/fixtures/module_interface:mixed_framework_client"],
+        tags = all_tags,
+        target_compatible_with = ["@platforms//os:macos"],
+    )
+
     # Explicit module builds read `isFramework` from the module map instead.
     explicit_swift_module_map_test(
         name = "{}_framework_module_explicit_module_map_search_path".format(name),
