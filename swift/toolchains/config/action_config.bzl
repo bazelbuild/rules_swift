@@ -21,7 +21,11 @@ visibility([
     "@build_bazel_rules_swift//swift/toolchains/...",
 ])
 
-def _normalize_action_config_features(features):
+type ActionConfigFeatures = list[str] | list[list[str]] | None
+type ActionConfigurator = Callable[[Any, Args], Any]
+
+def _normalize_action_config_features(
+        features: ActionConfigFeatures) -> list[list[str]] | None:
     """Validates and normalizes the `features` of an `action_config`.
 
     This method validates that the argument is either `None`, a non-empty
@@ -37,7 +41,7 @@ def _normalize_action_config_features(features):
         The `features` argument, normalized if necessary.
     """
     if features == None:
-        return features
+        return None
 
     failure_message = (
         "The 'features' argument passed to " +
@@ -54,7 +58,7 @@ def _normalize_action_config_features(features):
 
     # Check each element in the list to determine if it is a list of lists
     # or a list of strings.
-    for element in features:
+    for element in cast(list[Any], features):
         if types.is_list(element):
             outer_list_has_lists = True
         elif types.is_string(element) and element:
@@ -69,17 +73,17 @@ def _normalize_action_config_features(features):
     # If the original list was a list of strings, wrap it before returning it
     # to the caller.
     if outer_list_has_strings:
-        return [features]
+        return [cast(list[str], features)]
 
     # Otherwise, return the original list of lists.
-    return features
+    return cast(list[list[str]], features)
 
 def _action_config_init(
         *,
-        actions,
-        configurators,
-        features = None,
-        not_features = None):
+        actions: Sequence[str],
+        configurators: Sequence[ActionConfigurator],
+        features: ActionConfigFeatures = None,
+        not_features: ActionConfigFeatures = None) -> dict[str, Any]:
     """Validates and initializes a new Swift toolchain action configuration.
 
     This function validates the inputs, causing the build to fail if they have
@@ -125,9 +129,9 @@ def _action_config_init(
 
 def _config_result_init(
         *,
-        additional_tools = [],
-        inputs = [],
-        transitive_inputs = []):
+        additional_tools: Sequence[depset] = [],
+        inputs: Sequence[File] = [],
+        transitive_inputs: Sequence[depset] = []) -> dict[str, Any]:
     """Validates and initializes an action configurator result.
 
     Args:
@@ -147,7 +151,10 @@ def _config_result_init(
         "transitive_inputs": transitive_inputs,
     }
 
-def add_arg(arg_name_or_value, value = None, format = None):
+def add_arg(
+        arg_name_or_value: Any,
+        value: Any = None,
+        format: str | None = None) -> ActionConfigurator:
     """Returns a configurator that adds a simple argument to the command line.
 
     This is provided as a convenience for the simple case where a configurator

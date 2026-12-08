@@ -21,13 +21,20 @@ visibility([
     "@build_bazel_rules_swift//test/...",
 ])
 
+type TargetTriple = struct[{
+    "cpu": str,
+    "environment": str | None,
+    "os": str,
+    "vendor": str,
+}]
+
 _IOS_SIM_ARM64_MIN_OS_VERSION = apple_common.dotted_version("14.0")
 
 # Canonical LLVM triple OS names that contain digits as part of the OS
 # identifier itself rather than a trailing version suffix (from LLVM's
 # `llvm/TargetParser/TripleName.def`). Any version suffix on these platforms
 # begins after the OS prefix.
-_OS_PREFIXES_WITH_DIGITS = (
+_OS_PREFIXES_WITH_DIGITS: tuple[str, ...] = (
     "h2",
     "lv2",
     "mesa3d",
@@ -41,7 +48,7 @@ _OS_PREFIXES_WITH_DIGITS = (
 
 # Maps (operating system, environment) pairs from target triples to
 # `apple_support.platform` values.
-_TRIPLE_OS_TO_PLATFORM = {
+_TRIPLE_OS_TO_PLATFORM: dict[tuple[str, str | None], Any] = {
     ("ios", None): apple_support.platform.ios_device,
     ("ios", "simulator"): apple_support.platform.ios_simulator,
     ("macos", None): apple_support.platform.macos,
@@ -53,14 +60,19 @@ _TRIPLE_OS_TO_PLATFORM = {
     ("xros", "simulator"): apple_support.platform.visionos_simulator,
 }
 
-def _bazel_apple_platform(target_triple):
+def _bazel_apple_platform(target_triple: TargetTriple) -> Any:
     """Returns the `apple_support.platform` value for the given target triple."""
     return _TRIPLE_OS_TO_PLATFORM[(
         _unversioned_os(target_triple),
         target_triple.environment,
     )]
 
-def _make(*, cpu, vendor, os, environment = None):
+def _make(
+        *,
+        cpu: str,
+        vendor: str,
+        os: str,
+        environment: str | None = None) -> TargetTriple:
     """Creates a target triple struct from the given values.
 
     Args:
@@ -86,7 +98,7 @@ def _make(*, cpu, vendor, os, environment = None):
         environment = environment,
     )
 
-def _normalize_apple_cpu(cpu):
+def _normalize_apple_cpu(cpu: str) -> str:
     """Normalizes the CPU component of an Apple target triple.
 
     This function is equivalent to `getArchForAppleTargetSpecificModuleTrple` in
@@ -104,7 +116,7 @@ def _normalize_apple_cpu(cpu):
         return "unknown"
     return cpu
 
-def _normalize_apple_environment(environment):
+def _normalize_apple_environment(environment: str | None) -> str | None:
     """Normalizes the environment component of an Apple target triple.
 
     This function is equivalent to
@@ -115,7 +127,7 @@ def _normalize_apple_environment(environment):
         return None
     return environment
 
-def _normalize_apple_os(os, *, unversioned = False):
+def _normalize_apple_os(os: str, *, unversioned: bool = False) -> str:
     """Normalizes the OS component of an Apple target triple.
 
     This function is equivalent to `getOSForAppleTargetSpecificModuleTriple` in
@@ -128,7 +140,10 @@ def _normalize_apple_os(os, *, unversioned = False):
         os_name = "unknown"
     return os_name if unversioned else (os_name + version)
 
-def _normalize_for_swift(triple, *, unversioned = False):
+def _normalize_for_swift(
+        triple: TargetTriple,
+        *,
+        unversioned: bool = False) -> TargetTriple:
     """Normalizes a target triple for use with the Swift compiler.
 
     This function performs that normalization, as well as other normalization
@@ -173,7 +188,7 @@ def _normalize_for_swift(triple, *, unversioned = False):
 
     return triple
 
-def _parse(triple_string):
+def _parse(triple_string: str) -> TargetTriple:
     """Parses a target triple string and returns its fields as a struct.
 
     Args:
@@ -207,7 +222,7 @@ def _parse(triple_string):
         environment = components[3] if len(components) > 3 else None,
     )
 
-def _platform_name_for_swift(triple):
+def _platform_name_for_swift(triple: TargetTriple) -> str:
     """Returns the platform name used by Swift to refer to the triple.
 
     The platform name is used as the name of the subdirectory under the Swift
@@ -248,7 +263,7 @@ def _platform_name_for_swift(triple):
     # them here.
     return os
 
-def _str(triple):
+def _str(triple: TargetTriple) -> str:
     """Returns the string representation of the target triple.
 
     Args:
@@ -263,7 +278,7 @@ def _str(triple):
         result += "-{}".format(triple.environment)
     return result
 
-def _split_os_version(os):
+def _split_os_version(os: str) -> tuple[str, str]:
     """Splits the OS version number from the end of the given component.
 
     Args:
@@ -285,7 +300,7 @@ def _split_os_version(os):
             return (os[:index], os[index:])
     return (os, "")
 
-def _unversioned_os(triple):
+def _unversioned_os(triple: TargetTriple) -> str:
     """Returns the operating system of the triple without the version number."""
     return _split_os_version(triple.os)[0]
 
