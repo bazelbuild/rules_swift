@@ -66,6 +66,19 @@ def macro_plugin_test_suite(name, tags = []):
         target_under_test = "//test/fixtures/macros:transitive_user",
     )
 
+    # Of the two plugin flags, the explicit StubPlugin must precede the one
+    # inherited from the stringify library.
+    action_command_line_test(
+        name = "{}_explicit_plugin_precedes_inherited_plugin".format(name),
+        expected_argv = [
+            "#StubPlugin -Xfrontend -load-plugin-executable",
+            "#StringifyMacroPlugin",
+        ],
+        mnemonic = "SwiftCompile",
+        tags = all_tags,
+        target_under_test = "//test/fixtures/macros:stringify_user_with_explicit_plugin",
+    )
+
     # The opt-in direct-loading feature keeps the plugin executable out of
     # transitive consumers' compilation actions, preventing implementation
     # changes from invalidating the entire reverse-dependency closure.

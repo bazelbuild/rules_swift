@@ -45,6 +45,14 @@ swift_library(
 )
 
 swift_library(
+    name = "stringify_user_with_explicit_plugin",
+    srcs = ["StringifyUser.swift"],
+    plugins = ["//test/fixtures/precompiled_modules:stub_plugin"],
+    tags = FIXTURE_TAGS,
+    deps = [":stringify"],
+)
+
+swift_library(
     name = "transitive_user",
     srcs = ["TransitiveUser.swift"],
     module_name = "TransitiveUser",
