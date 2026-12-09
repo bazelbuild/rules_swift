@@ -84,9 +84,7 @@ def synthesize_interface(
     )
 
     prerequisites = struct(
-        bin_dir = feature_configuration._bin_dir,
         cc_compilation_context = merged_compilation_context,
-        genfiles_dir = feature_configuration._genfiles_dir,
         is_swift = True,
         module_name = module_name,
         output_file = output_file,

@@ -112,17 +112,16 @@ def extract_symbol_graph(
 
     prerequisites = struct(
         additional_inputs = toolchains.cc.all_files.to_list(),
-        bin_dir = feature_configuration._bin_dir,
         cc_compilation_context = merged_compilation_context,
         developer_dirs = toolchains.swift.developer_dirs,
         direct_swiftdocs = direct_swiftdocs,
         emit_extension_block_symbols = emit_extension_block_symbols,
-        genfiles_dir = feature_configuration._genfiles_dir,
         include_dev_srch_paths = include_dev_srch_paths,
         is_swift = True,
         minimum_access_level = minimum_access_level,
         module_name = module_name,
         output_dir = output_dir,
+        output_root_file = output_dir,
         target_label = feature_configuration._label,
         transitive_modules = transitive_modules,
         transitive_swift_dependency_inputs = transitive_swift_dependency_inputs_list,
