@@ -1,12 +1,70 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_cc//cc:objc_library.bzl", "objc_library")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//swift:swift.bzl", "system_swiftinterface")
+load("//swift:swift_binary.bzl", "swift_binary")
 load("//swift:swift_compiler_plugin.bzl", "swift_compiler_plugin")
 load("//swift:swift_interop_hint.bzl", "swift_interop_hint")
 load("//swift:swift_library.bzl", "swift_library")
 load("//test:transitions.bzl", "transition_binary")
+load("//test/fixtures:common.bzl", "FIXTURE_TAGS")
 load(":extract_pcm.bzl", "extract_pcm")
 load(":extract_swiftmodule.bzl", "extract_swiftmodule")
+load(":lldb_fixture.bzl", "lldb_fixture")
+
+swift_interop_hint(
+    name = "LLDBClang_hint",
+    module_name = "LLDBClang",
+    tags = FIXTURE_TAGS,
+)
+
+cc_library(
+    name = "LLDBClang",
+    hdrs = ["LLDBClang.h"],
+    aspect_hints = [":LLDBClang_hint"],
+    tags = FIXTURE_TAGS,
+    target_compatible_with = ["@platforms//os:macos"],
+    deps = ["@system_sdk//:Darwin"],
+)
+
+swift_binary(
+    name = "lldb_binary",
+    testonly = True,
+    srcs = ["LLDBMain.swift"],
+    module_name = "LLDBMain",
+    tags = FIXTURE_TAGS,
+    target_compatible_with = ["@platforms//os:macos"],
+    deps = [
+        ":LLDBClang",
+        "//test/fixtures/module_interface/library:toy_module_library",
+        "@system_sdk//:Foundation",
+    ],
+)
+
+lldb_fixture(
+    name = "lldb_debug_files",
+    testonly = True,
+    binary = ":lldb_binary",
+    tags = FIXTURE_TAGS,
+    target_compatible_with = ["@platforms//os:macos"],
+)
+
+sh_test(
+    name = "lldb_explicit_modules_test",
+    srcs = ["check_lldb_modules.sh"],
+    args = ["$(execpath :lldb_debug_files)"],
+    data = [":lldb_debug_files"],
+    env = {"XCODE_VERSION_OVERRIDE": "$(XCODE_VERSION_OVERRIDE)"},
+    tags = [
+        "latest-xcode",
+        "no-remote",
+    ],
+    target_compatible_with = select({
+        ":supports_hermetic_swiftmodule": ["@platforms//os:macos"],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+    toolchains = ["@apple_support//toolchain:dynamic_toolchain_info"],
+)
 
 config_setting(
     name = "supports_hermetic_swiftmodule",
