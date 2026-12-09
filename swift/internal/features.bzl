@@ -35,6 +35,7 @@ load(
     "SWIFT_FEATURE_REMAP_XCODE_PATH",
     "SWIFT_FEATURE_STATIC_STDLIB",
     "SWIFT_FEATURE_USE_GLOBAL_MODULE_CACHE",
+    "SWIFT_FEATURE__COVERAGE_PREFIX_MAP_ABSOLUTE_SOURCES_NON_HERMETIC",
 )
 load(":package_specs.bzl", "label_matches_package_specs")
 load(":target_triples.bzl", "target_triples")
@@ -43,6 +44,11 @@ load(":target_triples.bzl", "target_triples")
 # internal features directly on targets to test action command lines.
 _INTERNAL_FEATURE_TEST_PACKAGES = [
     "test/fixtures/internal_feature_command_lines",
+]
+_ALLOWED_EXTERNALLY_REQUESTABLE_INTERNAL_FEATURES = [
+    # We need to allow for some time until we update the references in rules_xcodeproj
+    # before migrating this to a non-internal feature.
+    SWIFT_FEATURE__COVERAGE_PREFIX_MAP_ABSOLUTE_SOURCES_NON_HERMETIC,
 ]
 
 def are_all_features_enabled(feature_configuration, feature_names):
@@ -463,7 +469,7 @@ def _check_internal_features(*, ctx):
         return
 
     for feature in ctx.features:
-        if feature.startswith("swift._"):
+        if feature.startswith("swift._") and feature not in _ALLOWED_EXTERNALLY_REQUESTABLE_INTERNAL_FEATURES:
             fail((
                 "Feature '{feature}' is an internal rules_swift feature and " +
                 "cannot be set directly on target '{target}'."
@@ -473,7 +479,7 @@ def _check_internal_features(*, ctx):
             ))
 
     for feature in ctx.disabled_features:
-        if feature.startswith("swift._"):
+        if feature.startswith("swift._") and feature not in _ALLOWED_EXTERNALLY_REQUESTABLE_INTERNAL_FEATURES:
             fail((
                 "Feature '-{feature}' is an internal rules_swift feature and " +
                 "cannot be set directly on target '{target}'."
