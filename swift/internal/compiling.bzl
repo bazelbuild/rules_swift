@@ -380,15 +380,14 @@ def compile_module_interface(
 
     prerequisites = struct(
         additional_inputs = additional_inputs,
-        bin_dir = feature_configuration._bin_dir,
         cc_compilation_context = merged_compilation_context,
         explicit_swift_module_map_file = explicit_swift_module_map_info.file,
         explicit_swift_module_map_inputs = explicit_swift_module_map_info.inputs,
-        genfiles_dir = feature_configuration._genfiles_dir,
         indexstore_directory = indexstore_directory,
         is_swift = True,
         module_name = module_name,
         objc_include_paths_workaround = depset(),
+        output_root_file = swiftmodule_file,
         source_files = [swiftinterface_file],
         swiftmodule_file = swiftmodule_file,
         target_label = feature_configuration._label,
@@ -926,7 +925,6 @@ to use swift_common.compile(include_dev_srch_paths = ...) instead.\
             feature_configuration = feature_configuration,
             feature_name = SWIFT_FEATURE_HEADERS_ALWAYS_ACTION_INPUTS,
         ),
-        bin_dir = feature_configuration._bin_dir,
         cc_compilation_context = merged_compilation_context,
         const_gather_protocols_file = const_gather_protocols_file,
         cc_linking_context = merged_cc_info.linking_context,
@@ -937,7 +935,6 @@ to use swift_common.compile(include_dev_srch_paths = ...) instead.\
         experimental_features = experimental_features,
         explicit_swift_module_map_file = explicit_swift_module_map_info.file,
         explicit_swift_module_map_inputs = explicit_swift_module_map_info.inputs,
-        genfiles_dir = feature_configuration._genfiles_dir,
         has_package_interface = has_package_interface,
         include_dev_srch_paths = include_dev_srch_paths_value,
         is_swift = True,
@@ -945,6 +942,7 @@ to use swift_common.compile(include_dev_srch_paths = ...) instead.\
         mixed_module_clang_inputs = incomplete_header_module,
         module_name = module_name,
         original_module_name = original_module_name,
+        output_root_file = compile_outputs.swiftmodule_file,
         package_name = package_name,
         plugins = collections.uniq(used_plugins),
         source_files = swift_srcs,
@@ -1550,9 +1548,7 @@ def _precompile_clang_module(
         unchecked_include_headers_to_stage = None
 
     prerequisites = struct(
-        bin_dir = feature_configuration._bin_dir,
         cc_compilation_context = compilation_context_for_compilation,
-        genfiles_dir = feature_configuration._genfiles_dir,
         include_dev_srch_paths = False,
         indexstore_directory = indexstore_directory,
         index_unit_output_path = index_unit_output_path,

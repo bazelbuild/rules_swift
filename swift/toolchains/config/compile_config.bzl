@@ -1721,16 +1721,32 @@ def _swift_layering_check_configurator(prerequisites, args):
         inputs = [prerequisites.deps_modules_file],
     )
 
+def _global_module_cache_path_map_fn(file):
+    """Returns the path of the global module cache in the root of a file.
+
+    This function is intended to be used as a mapping function for files
+    passed into `Args.add_all`.
+
+    Args:
+        file: A `File` declared as an output of the action.
+
+    Returns:
+        The path of the `_swift_module_cache` directory in the root of `file`.
+    """
+    return paths.join(file.root.path, "_swift_module_cache")
+
 def _global_module_cache_configurator(prerequisites, args):
     """Adds flags to enable the global module cache."""
 
-    # If bin_dir is not provided, then we don't pass any special flags to
-    # the compiler, letting it decide where the cache should live. This is
-    # usually somewhere in the system temporary directory.
-    if prerequisites.bin_dir:
-        args.add(
-            "-module-cache-path",
-            paths.join(prerequisites.bin_dir.path, "_swift_module_cache"),
+    # If `output_root_file` is not provided, then we don't pass any special
+    # flags to the compiler, letting it decide where the cache should live.
+    # This is usually somewhere in the system temporary directory.
+    if prerequisites.output_root_file:
+        args.add_all(
+            [prerequisites.output_root_file],
+            before_each = "-module-cache-path",
+            expand_directories = False,
+            map_each = _global_module_cache_path_map_fn,
         )
 
 def _tmpdir_module_cache_configurator(prerequisites, args):
@@ -1745,6 +1761,20 @@ def _tmpdir_module_cache_configurator(prerequisites, args):
         ),
     )
 
+def _pch_output_dir_map_fn(file):
+    """Returns the path of the PCH output directory in the root of a file.
+
+    This function is intended to be used as a mapping function for files
+    passed into `Args.add_all`.
+
+    Args:
+        file: A `File` declared as an output of the action.
+
+    Returns:
+        The path of the `_pch_output_dir` directory in the root of `file`.
+    """
+    return paths.join(file.root.path, "_pch_output_dir")
+
 def _pch_output_dir_configurator(prerequisites, args):
     """Adds flags for pch-output-dir configuration to the command line.
 
@@ -1755,9 +1785,11 @@ def _pch_output_dir_configurator(prerequisites, args):
       the path. However, it is also put into the bin_dir for an added layer of
       safety.
     """
-    args.add(
-        "-pch-output-dir",
-        paths.join(prerequisites.bin_dir.path, "_pch_output_dir"),
+    args.add_all(
+        [prerequisites.output_root_file],
+        before_each = "-pch-output-dir",
+        expand_directories = False,
+        map_each = _pch_output_dir_map_fn,
     )
 
 # The platform developer framework directory contains XCTest.swiftmodule
@@ -1820,6 +1852,23 @@ def _c_layering_check_configurator(prerequisites, args):
         args.add("-Xcc", "-fmodules-strict-decluse")
     return None
 
+def _generated_header_root_map_fn(header):
+    """Returns the path of the output root that contains a generated header.
+
+    This function is intended to be used as a mapping function for headers
+    passed into `Args.add_all`.
+
+    Args:
+        header: A `File` from the headers of a `CcCompilationContext`.
+
+    Returns:
+        The path of the root of `header`, or `None` if `header` is a source
+        file.
+    """
+    if header.is_source:
+        return None
+    return header.root.path
+
 def _clang_search_paths_configurator(prerequisites, args):
     """Adds Clang search paths to the command line."""
     args.add_all(
@@ -1828,29 +1877,29 @@ def _clang_search_paths_configurator(prerequisites, args):
         format_each = "-I%s",
     )
 
-    # Add Clang search paths for the workspace root and Bazel output roots. The
-    # first allows ClangImporter to find headers included using
-    # workspace-relative paths when they are referenced from within other
+    # Add Clang search paths for the workspace root and the output roots of all
+    # generated headers. The first allows ClangImporter to find headers included
+    # using workspace-relative paths when they are referenced from within other
     # headers. The latter allows ClangImporter to find generated headers in
-    # `bazel-{bin,genfiles}` even when included using their workspace-relative
-    # path, matching the behavior used when compiling C/C++/Objective-C.
-    #
-    # Note that when `--incompatible_merge_genfiles_directory` is specified,
-    # `bin_dir` and `genfiles_dir` will have the same path; the depset will
-    # ensure that the `-iquote` flags are deduped.
-    direct_quote_includes = ["."]
-    if prerequisites.bin_dir:
-        direct_quote_includes.append(prerequisites.bin_dir.path)
-    if prerequisites.genfiles_dir:
-        direct_quote_includes.append(prerequisites.genfiles_dir.path)
-
+    # `bazel-out` even when included using their workspace-relative path,
+    # matching the behavior used when compiling C/C++/Objective-C. The output
+    # roots are taken from the headers themselves since generated headers aren't
+    # guaranteed to be in the output root of the target being built.
     args.add_all(
         depset(
-            direct_quote_includes,
+            ["."],
             transitive = [prerequisites.cc_compilation_context.quote_includes],
         ),
         before_each = "-Xcc",
         format_each = "-iquote%s",
+    )
+    args.add_all(
+        prerequisites.cc_compilation_context.headers,
+        before_each = "-Xcc",
+        expand_directories = False,
+        format_each = "-iquote%s",
+        map_each = _generated_header_root_map_fn,
+        uniquify = True,
     )
 
     args.add_all(
