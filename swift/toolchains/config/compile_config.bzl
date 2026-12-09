@@ -14,6 +14,7 @@
 
 """Common configuration for Swift compile actions."""
 
+load("@bazel_skylib//lib:paths.bzl", "paths")
 load("@bazel_skylib//lib:types.bzl", "types")
 load(
     "@build_bazel_rules_swift//swift/internal:action_names.bzl",
@@ -304,26 +305,22 @@ def compile_action_configs(
 
         # Set the optimization mode. For dbg/fastbuild, use `-O0`. For opt, use
         # `-O` unless the `swift.opt_uses_osize` feature is enabled, then use
-        # `-Osize`.
+        # `-Osize`. Module interface compilations are intentionally excluded
+        # because `.swiftinterface` files encode their own canonical
+        # optimization flag (`-O`) in `// swift-module-flags:`.
         ActionConfigInfo(
-            actions = all_compile_action_names() + [
-                SWIFT_ACTION_COMPILE_MODULE_INTERFACE,
-            ],
+            actions = all_compile_action_names(),
             configurators = [add_arg("-Onone")],
             features = [[SWIFT_FEATURE__DBG], [SWIFT_FEATURE__FASTBUILD]],
         ),
         ActionConfigInfo(
-            actions = all_compile_action_names() + [
-                SWIFT_ACTION_COMPILE_MODULE_INTERFACE,
-            ],
+            actions = all_compile_action_names(),
             configurators = [add_arg("-O")],
             features = [SWIFT_FEATURE__OPT],
             not_features = [SWIFT_FEATURE_OPT_USES_OSIZE],
         ),
         ActionConfigInfo(
-            actions = all_compile_action_names() + [
-                SWIFT_ACTION_COMPILE_MODULE_INTERFACE,
-            ],
+            actions = all_compile_action_names(),
             configurators = [add_arg("-Osize")],
             features = [SWIFT_FEATURE__OPT, SWIFT_FEATURE_OPT_USES_OSIZE],
         ),
@@ -994,7 +991,10 @@ def compile_action_configs(
     # added by the rules, and then the "additional objc" and "additional swift"
     # flags follow those, which are `--objccopt` and `--swiftcopt` flags from
     # the command line that should override even the flags specified in the
-    # `copts` attribute.
+    # `copts` attribute. Neither `--objccopt` nor `--swiftcopt` is passed to
+    # `SwiftCompileModuleInterface` so that vendor `.swiftinterface`
+    # compilations follow the `swift:copt` flag contract and remain cacheable
+    # across targets built with different user flags.
     action_configs.append(
         ActionConfigInfo(
             actions = all_compile_action_names() + [
@@ -1007,7 +1007,6 @@ def compile_action_configs(
         action_configs.append(
             ActionConfigInfo(
                 actions = all_compile_action_names() + [
-                    SWIFT_ACTION_COMPILE_MODULE_INTERFACE,
                     SWIFT_ACTION_PRECOMPILE_C_MODULE,
                     SWIFT_ACTION_SYMBOL_GRAPH_EXTRACT,
                     SWIFT_ACTION_SYNTHESIZE_INTERFACE,
@@ -1026,9 +1025,7 @@ def compile_action_configs(
                 # TODO(allevato): Determine if there are any uses of
                 # `-Xcc`-prefixed flags that need to be added to explicit module
                 # actions, or if we should advise against/forbid that.
-                actions = all_compile_action_names() + [
-                    SWIFT_ACTION_COMPILE_MODULE_INTERFACE,
-                ],
+                actions = all_compile_action_names(),
                 configurators = [
                     lambda prerequisites, args: _add_checked_compile_flags(
                         prerequisites,
@@ -1233,6 +1230,15 @@ def _c_layering_check_configurator(prerequisites, args):
         args.add("-Xcc", "-fmodules-strict-decluse")
     return None
 
+def _mapped_bin_dir_path(output_file):
+    """Returns the (potentially path-mapped) `bin` root path of `output_file`."""
+    return output_file.root.path
+
+def _mapped_bin_and_genfiles_dir_paths(output_file):
+    """Returns the (potentially path-mapped) `bin` and `genfiles` root paths."""
+    bin_path = output_file.root.path
+    return [bin_path, paths.join(paths.dirname(bin_path), "genfiles")]
+
 def _clang_search_paths_configurator(prerequisites, args):
     """Adds Clang search paths to the command line."""
     args.add_all(
@@ -1247,24 +1253,47 @@ def _clang_search_paths_configurator(prerequisites, args):
     # headers. The latter allows ClangImporter to find generated headers in
     # `bazel-{bin,genfiles}` even when included using their workspace-relative
     # path, matching the behavior used when compiling C/C++/Objective-C.
-    #
-    # Note that when `--incompatible_merge_genfiles_directory` is specified,
-    # `bin_dir` and `genfiles_dir` will have the same path; the depset will
-    # ensure that the `-iquote` flags are deduped.
-    direct_quote_includes = ["."]
-    if prerequisites.bin_dir:
-        direct_quote_includes.append(prerequisites.bin_dir.path)
-    if prerequisites.genfiles_dir:
-        direct_quote_includes.append(prerequisites.genfiles_dir.path)
-
     args.add_all(
         depset(
-            direct_quote_includes,
+            ["."],
             transitive = [prerequisites.cc_compilation_context.quote_includes],
         ),
         before_each = "-Xcc",
         format_each = "-iquote%s",
     )
+
+    # Evaluate output root paths lazily via `map_each` on a declared output
+    # `File` when possible so actions with `supports-path-mapping` receive
+    # configuration-stripped `bazel-out/cfg/{bin,genfiles}` paths instead of
+    # baking analysis-time configuration prefixes into their cache keys.
+    output_file = (
+        getattr(prerequisites, "swiftmodule_file", None) or
+        getattr(prerequisites, "pcm_file", None)
+    )
+    if output_file and prerequisites.bin_dir:
+        has_separate_genfiles = bool(
+            prerequisites.genfiles_dir and
+            prerequisites.genfiles_dir.path != prerequisites.bin_dir.path,
+        )
+        args.add_all(
+            [output_file],
+            before_each = "-Xcc",
+            format_each = "-iquote%s",
+            map_each = (
+                _mapped_bin_and_genfiles_dir_paths if has_separate_genfiles else _mapped_bin_dir_path
+            ),
+        )
+    else:
+        output_quote_includes = []
+        if prerequisites.bin_dir:
+            output_quote_includes.append(prerequisites.bin_dir.path)
+        if prerequisites.genfiles_dir:
+            output_quote_includes.append(prerequisites.genfiles_dir.path)
+        args.add_all(
+            depset(output_quote_includes),
+            before_each = "-Xcc",
+            format_each = "-iquote%s",
+        )
 
     args.add_all(
         prerequisites.cc_compilation_context.system_includes,

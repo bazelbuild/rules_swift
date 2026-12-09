@@ -48,6 +48,7 @@ def _apply_action_configs(
         inputs of the action, as determined by the configurators.
     """
     additional_tools = []
+    execution_requirements = {}
     inputs = []
     transitive_inputs = []
 
@@ -106,12 +107,14 @@ def _apply_action_configs(
                 continue
 
             additional_tools.extend(action_inputs.additional_tools)
+            execution_requirements.update(action_inputs.execution_requirements)
             inputs.extend(action_inputs.inputs)
             transitive_inputs.extend(action_inputs.transitive_inputs)
 
     # Merge the action results into a single result that we return.
     return ConfigResultInfo(
         additional_tools = additional_tools,
+        execution_requirements = execution_requirements,
         inputs = inputs,
         transitive_inputs = transitive_inputs,
     )
@@ -218,6 +221,7 @@ def run_toolchain_action(
         prerequisites = prerequisites,
         swift_toolchain = swift_toolchain,
     )
+    execution_requirements.update(action_inputs.execution_requirements)
 
     actions.run(
         arguments = [tool_executable_args, args],

@@ -126,6 +126,7 @@ def _action_config_init(
 def _config_result_init(
         *,
         additional_tools = [],
+        execution_requirements = {},
         inputs = [],
         transitive_inputs = []):
     """Validates and initializes an action configurator result.
@@ -133,6 +134,8 @@ def _config_result_init(
     Args:
         additional_tools: A list of `depset`s of `File`s that should be passed
             as additional tool inputs to the action being configured.
+        execution_requirements: A `dict` of additional execution requirements
+            that should be merged onto the spawned action.
         inputs: A list of `File`s that should be passed as inputs to the action
             being configured.
         transitive_inputs: A list of `depset`s of `File`s that should be passed
@@ -143,6 +146,7 @@ def _config_result_init(
     """
     return {
         "additional_tools": additional_tools,
+        "execution_requirements": execution_requirements,
         "inputs": inputs,
         "transitive_inputs": transitive_inputs,
     }
@@ -197,6 +201,7 @@ ConfigResultInfo, _config_result_init_unchecked = provider(
     doc = "The inputs required by an action configurator.",
     fields = [
         "additional_tools",  # List[depset[File]]
+        "execution_requirements",  # dict[str, str]
         "inputs",  # list[File]
         "transitive_inputs",  # List[depset[File]]
     ],

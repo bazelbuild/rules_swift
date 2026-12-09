@@ -34,6 +34,10 @@ def compile_module_interface_action_configs():
                 # flag for this action.
                 add_arg("-enable-library-evolution"),
                 add_arg("-compile-module-from-interface"),
+                # Match upstream Swift's `ModuleInterfaceLoader`, which compiles
+                # module interfaces with `-suppress-warnings` because consumers
+                # cannot act on warnings inside vendor `.swiftinterface` files.
+                add_arg("-suppress-warnings"),
                 _emit_explicit_module_interface_build_configurator,
                 _emit_module_path_from_module_interface_configurator,
             ],
