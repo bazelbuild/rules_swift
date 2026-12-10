@@ -954,7 +954,7 @@ to use swift_common.compile(include_dev_srch_paths = ...) instead.\
         werror_warning_groups = werror_warning_groups,
         workspace_name = workspace_name,
         # Merge the compile outputs into the prerequisites.
-        **struct_fields(compile_outputs)
+        **struct_fields(compile_outputs),
     )
 
     if split_derived_file_generation:
@@ -2270,7 +2270,7 @@ def _write_output_file_map(actions, map_entries, output_map_file, srcs):
     actions.write(
         content = output_map_args,
         output = output_map_file,
-        **_OUTPUT_FILE_MAP_WRITE_KWARGS
+        **_OUTPUT_FILE_MAP_WRITE_KWARGS,
     )
 
 def _declare_multiple_outputs_and_write_output_file_map(
