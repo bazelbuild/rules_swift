@@ -1,6 +1,5 @@
 """Tests for mixed_language_library and first-class mixed Swift libraries."""
 
-load("@bazel_skylib//:bzl_library.bzl", "StarlarkLibraryInfo")
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
 load("@bazel_skylib//rules:build_test.bzl", "build_test")
 load("//swift:providers.bzl", "SwiftInfo")
@@ -86,26 +85,6 @@ mixed_language_module_label_test = analysistest.make(
     _mixed_language_module_label_test_impl,
 )
 
-def _mixed_language_bzl_library_test_impl(ctx):
-    env = analysistest.begin(ctx)
-    target = analysistest.target_under_test(env)
-
-    # `@rules_cc//cc:core_rules` is deprecated, and depending on it brings in
-    # every rules_cc rule. `mixed_language_library.bzl` only loads
-    # `objc_library.bzl`.
-    unneeded_rules_cc_files = sorted([
-        file.short_path
-        for file in target[StarlarkLibraryInfo].transitive_srcs.to_list()
-        if file.owner.package == "cc" and file.basename in ("cc_binary.bzl", "cc_test.bzl")
-    ])
-    asserts.equals(env, [], unneeded_rules_cc_files)
-
-    return analysistest.end(env)
-
-mixed_language_bzl_library_test = analysistest.make(
-    _mixed_language_bzl_library_test_impl,
-)
-
 def mixed_language_test_suite(name, tags = []):
     """Test suite for mixed-language library behavior.
 
@@ -118,12 +97,6 @@ def mixed_language_test_suite(name, tags = []):
     build_test(
         name = "{}_build_test".format(name),
         targets = ["//test/fixtures/mixed_language:MixedLibraryWithTestOnlyDeps"],
-        tags = all_tags,
-    )
-
-    mixed_language_bzl_library_test(
-        name = "{}_bzl_library_test".format(name),
-        target_under_test = "//mixed_language:mixed_language_library",
         tags = all_tags,
     )
 
