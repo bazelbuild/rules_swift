@@ -354,7 +354,7 @@ def compile_swift_protos_for_target(
     direct_output_group_info = OutputGroupInfo(
         **supplemental_compilation_output_groups(
             supplemental_outputs,
-        )
+        ),
     )
 
     # Create the direct swift proto cc info provider:

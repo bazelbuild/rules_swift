@@ -316,7 +316,7 @@ a mixed language Swift library, use a clang only library rule like \
         textual_hdrs = textual_hdrs,
         # PCM deps must be re-exported for consumers of this
         deps = deps,
-        **kwargs
+        **kwargs,
     )
 
     swift_library_name = name + "_swift"
@@ -357,7 +357,7 @@ a mixed language Swift library, use a clang only library rule like \
         # `SwiftInfo` which will ignore the `swift_interop_hint` set on the
         # `_headers` target.
         deps = [":" + headers_library_name] + deps,
-        **kwargs
+        **kwargs,
     )
 
     # TODO: Should this support `cc_library`, and if so, how do we choose?
@@ -393,7 +393,7 @@ a mixed language Swift library, use a clang only library rule like \
         textual_hdrs = textual_hdrs,
         weak_sdk_frameworks = weak_sdk_frameworks,
         deps = deps + clang_deps,
-        **kwargs
+        **kwargs,
     )
 
     # `_mixed_language_library` creates an extended modulemap that includes

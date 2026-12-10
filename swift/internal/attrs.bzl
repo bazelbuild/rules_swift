@@ -259,7 +259,7 @@ Allowed kinds of dependencies are:
 *   `cc_library` and `objc_library` (or anything propagating `CcInfo`)
 """,
         providers = [[CcInfo], [SwiftInfo]] + additional_deps_providers,
-        **kwargs
+        **kwargs,
     )
 
 def swift_library_rule_attrs(
