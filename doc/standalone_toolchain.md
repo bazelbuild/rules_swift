@@ -257,8 +257,14 @@ See `examples/cross_compilation/wasm` for an end to end example.
 A non-root module can declare its own toolchain with the `toolchain` tag, for
 example a ruleset that provides a Swift toolchain to its users. Toolchains are
 not registered automatically, so a module only gets the toolchains it
-registers. Each `name` must be unique across all modules. The `android_sdk` and
-`wasm_sdk` tags are only available to the root module.
+registers. The `android_sdk` and `wasm_sdk` tags are only available to the
+root module.
+
+If two modules declare a toolchain with the same `name`, the root module's
+toolchain is used. Between two non-root modules, the one closest to the root
+wins. The build fails if a toolchain's repositories, such as
+`<name>_<platform>`, clash with another toolchain's repositories. Rename one of
+them.
 
 If you depend on `rules_swift` from a library module and only want the
 toolchain when developing that module locally, declare the extension as a dev

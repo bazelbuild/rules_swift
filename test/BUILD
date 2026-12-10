@@ -190,3 +190,9 @@ build_test(
     name = "non_root_toolchain_test",
     targets = ["@rules_swift_non_root_toolchain_test//:swift_toolchain_exec"],
 )
+
+# A non-root module can reuse the root module's toolchain name.
+build_test(
+    name = "same_name_toolchain_test",
+    targets = ["@rules_swift_same_name_toolchain_test//:swift_toolchain_exec"],
+)

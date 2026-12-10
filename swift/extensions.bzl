@@ -165,16 +165,14 @@ def _standalone_toolchain_impl(module_ctx):
                 fail("The `wasm_sdk` tag requires a `toolchain` tag.")
 
         for toolchain in mod.tags.toolchain:
+            # The root module comes first, so it wins a name; otherwise the module closest to the root does.
             if toolchain.name in toolchain_modules:
-                fail("swift.toolchain() name `{}` is used by both `{}` and `{}`. Each toolchain needs a unique name.".format(
-                    toolchain.name,
-                    toolchain_modules[toolchain.name],
-                    mod.name,
-                ))
+                continue
             toolchain_modules[toolchain.name] = mod.name
-            toolchains.append((toolchain, android_sdk_tag, wasm_sdk_tag))
+            toolchains.append((mod.name, toolchain, android_sdk_tag, wasm_sdk_tag))
 
-    for toolchain, android_sdk_tag, wasm_sdk_tag in toolchains:
+    repository_owners = {}
+    for module_name, toolchain, android_sdk_tag, wasm_sdk_tag in toolchains:
         toolchains_build_file_content = ""
         if toolchain.swift_version and toolchain.swift_version_file:
             fail("Cannot use both swift_version and swift_version_file together. Please choose one.")
@@ -193,6 +191,23 @@ def _standalone_toolchain_impl(module_ctx):
             ))
 
         toolchain_releases = toolchain.platform_sha256.items() or swift_releases[swift_version].items()
+        platforms = [platform for platform, _ in toolchain_releases]
+        repository_names = [toolchain.name] + ["{}_{}".format(toolchain.name, platform) for platform in platforms]
+        if android_sdk_tag:
+            repository_names += ["{}_android_sdk_{}".format(toolchain.name, platform) for platform in platforms]
+        if wasm_sdk_tag:
+            repository_names += ["{}_wasm_sdk_{}".format(toolchain.name, platform) for platform in platforms]
+        for repository_name in repository_names:
+            if repository_name in repository_owners:
+                fail("swift.toolchain() `{}` from `{}` and `{}` from `{}` both create the repository `{}`. Rename one of them.".format(
+                    repository_owners[repository_name][0],
+                    repository_owners[repository_name][1],
+                    toolchain.name,
+                    module_name,
+                    repository_name,
+                ))
+            repository_owners[repository_name] = (toolchain.name, module_name)
+
         for platform, sha256 in toolchain_releases:
             repository_name = toolchain.name + "_{}".format(platform)
             standalone_toolchain(
@@ -206,7 +221,6 @@ def _standalone_toolchain_impl(module_ctx):
                 toolchain_repository = repository_name,
             )
 
-        platforms = [platform for platform, _ in toolchain_releases]
         if android_sdk_tag:
             toolchains_build_file_content += _setup_android_sdk(
                 tag = android_sdk_tag,
