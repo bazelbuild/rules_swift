@@ -74,8 +74,7 @@ def mixed_language_library(
     Args:
         name: The name of the target.
         additional_objc_compiler_inputs: Additional files that are referenced
-            using `$(location ...)` in attributes that support location
-            expansion.
+            by label in attributes that support location expansion.
         always_include_developer_search_paths: If `True`, the developer
             framework search paths will be added to the swift compilation
             command. This enables a Swift module to access `XCTest` without
@@ -168,8 +167,8 @@ def mixed_language_library(
             propagate a symbol up to those that depend on it.
         swift_plugins: A list of Swift plugins for the swift library.
         swift_srcs: The sources for the swift library.
-        swiftc_inputs: Additional files that are referenced using
-            `$(location ...)` in attributes that support location expansion.
+        swiftc_inputs: Additional files that are referenced by label in
+            attributes that support location expansion.
         textual_hdrs: The list of C, C++, Objective-C, or Objective-C++ files
             that are included as headers by source files in this rule or by
             users of this library. Unlike `hdrs`, these will not be compiled

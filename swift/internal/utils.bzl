@@ -133,20 +133,20 @@ def compilation_context_for_explicit_module_compilation(
     )
 
 def expand_locations(ctx, values, targets = []):
-    """Expands the `$(location)` placeholders in each of the given values.
+    """Expands label-based path placeholders in each of the given values.
 
     Args:
         ctx: The rule context.
         values: A list or dictionary of strings. If it is a list, each element
-            is assumed to be a string that may contain `$(location)`
+            is assumed to be a string that may contain location
             placeholders. If it is a dictionary, each value is assumed to be a
-            string that may contain `$(location)` placeholders. (The keys of a
+            string that may contain location placeholders. (The keys of a
             dictionary are not substituted.)
         targets: A list of additional targets (other than the calling rule's
             `deps`) that should be searched for substitutable labels.
 
     Returns:
-        A list or dictionary of strings with any `$(location)` placeholders
+        A list or dictionary of strings with any location placeholders
         filled in.
     """
     if type(values) == "dict":

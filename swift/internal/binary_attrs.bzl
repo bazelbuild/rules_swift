@@ -72,7 +72,7 @@ Typically, these are linker scripts or other files referenced by `linkopts`.
             "linkopts": attr.string_list(
                 doc = """\
 Additional linker options that should be passed to `clang`. These strings are
-subject to `$(location ...)` expansion.
+subject to location expansion.
 """,
                 mandatory = False,
             ),
@@ -117,7 +117,7 @@ into the binary. Possible values are:
 Specifies additional environment variables to set when the test is executed by
 `bazel run` or `bazel test`.
 
-The values of these environment variables are subject to `$(location)` and
+The values of these environment variables are subject to location and
 "Make variable" substitution.
 
 NOTE: The environment variables are not set when you run the target outside of

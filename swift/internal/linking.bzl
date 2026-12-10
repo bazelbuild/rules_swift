@@ -427,7 +427,7 @@ def register_link_binary_action(
     Args:
         actions: The object used to register actions.
         additional_inputs: A list of additional inputs to the link action,
-            such as those used in `$(location ...)` substitution, linker
+            such as those used in location expansion, linker
             scripts, and so forth.
         additional_linking_contexts: Additional linking contexts that provide
             libraries or flags that should be linked into the executable.
@@ -457,7 +457,7 @@ def register_link_binary_action(
             used for the proper selection of the execution platform inside
             `run_toolchain_action`.
         user_link_flags: Additional flags passed to the linker. Any
-            `$(location ...)` placeholders are assumed to have already been
+            location placeholders are assumed to have already been
             expanded.
         variables_extension: A dictionary containing additional crosstool
             variables that should be set for the linking action.

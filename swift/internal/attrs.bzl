@@ -111,13 +111,13 @@ def swift_compilation_attrs(
                 doc = """\
 Additional compiler options that should be passed to the C compiler when
 compiling any C/Objective-C sources that are part of a mixed language module.
-These strings are subject to `$(location ...)` and ["Make" variable](https://docs.bazel.build/versions/master/be/make-variables.html) expansion.
+These strings are subject to location and ["Make" variable](https://docs.bazel.build/versions/master/be/make-variables.html) expansion.
 """,
             ),
             "copts": attr.string_list(
                 doc = """\
 Additional compiler options that should be passed to `swiftc`. These strings are
-subject to `$(location ...)` and ["Make" variable](https://docs.bazel.build/versions/master/be/make-variables.html) expansion.
+subject to location and ["Make" variable](https://docs.bazel.build/versions/master/be/make-variables.html) expansion.
 """,
             ),
             "defines": attr.string_list(
@@ -199,8 +199,8 @@ own `swift_library` instead.
             "swiftc_inputs": attr.label_list(
                 allow_files = True,
                 doc = """\
-Additional files that are referenced using `$(location ...)` in attributes that
-support location expansion.
+Additional files that are referenced by label in attributes that support location
+expansion.
 """,
             ),
         },
@@ -411,7 +411,7 @@ and emit a `.swiftinterface` file as one of the compilation outputs.
             "linkopts": attr.string_list(
                 doc = """\
 Additional linker options that should be passed to the linker for the binary
-that depends on this target. These strings are subject to `$(location ...)`
+that depends on this target. These strings are subject to location
 and ["Make" variable](https://docs.bazel.build/versions/master/be/make-variables.html) expansion.
 """,
             ),
