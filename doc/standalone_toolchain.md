@@ -56,7 +56,7 @@ actually build on. Each platform repo name is `<toolchain_name>_<platform>`.
 | `swift_version_file` | label | A label pointing at a file containing the version string (typically a `.swift-version` file checked into the repo). Mutually exclusive with `swift_version`. |
 | `platform_sha256` | string_dict | Optional map of platform -> SHA-256. Required for snapshots and any version not present in the bundled release metadata. When set, it overrides the bundled checksums. |
 | `sysroot` | string_keyed_label_dict | Optional map of platform -> label of sysroot files for the exec Swift toolchain. See [Using your own sysroot](#using-your-own-sysroot). |
-| `env` | string_dict | Optional environment variables for the exec Swift toolchain. `{sysroot}` in a value is replaced with the root of that platform's `sysroot`. |
+| `env` | string_dict | Optional environment variables for the exec Swift toolchain, also set when `swift_test` targets run. `{sysroot}` in a value is replaced with the package path of that platform's `sysroot`. |
 
 ### Supported platforms
 
@@ -121,8 +121,14 @@ swift.toolchain(
 )
 ```
 
-The exec Swift toolchain passes the sysroot's root as `-sdk` and adds the files
-to the inputs of its Swift tools. The embedded toolchains are unaffected.
+The exec Swift toolchain passes the label's package directory, such as
+`external/<repo>` or `external/<repo>/<package>`, as `-sdk` and adds the files
+to the inputs of its Swift tools. A label in the root package of the main
+repository fails. The embedded toolchains are unaffected.
+
+`env` is also set when `swift_test` targets run. There `{sysroot}` is a path
+relative to the execution root, and the sysroot files are not in the test's
+runfiles, so only use `{sysroot}` for variables the build tools need.
 
 ## Adding versions not bundled with `rules_swift`
 

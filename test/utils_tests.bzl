@@ -202,12 +202,14 @@ def _sysroot_substitutions_test(ctx):
         sysroot_substitutions(None, {}),
     )
 
-    sysroot = Label("//test:BUILD")
+    sysroot = Label("@bazel_skylib//lib:paths.bzl")
+    sdkroot = sysroot.workspace_root + "/lib"
+    asserts.true(env, sdkroot.startswith("external/"))
     asserts.equals(
         env,
         {
             "{env}": '{"A": "b"}',
-            "{sdkroot}": sysroot.workspace_root,
+            "{sdkroot}": sdkroot,
             "{sysroot_inputs}": repr([str(sysroot)]),
         },
         sysroot_substitutions(sysroot, {"A": "b"}),
@@ -215,8 +217,22 @@ def _sysroot_substitutions_test(ctx):
 
     asserts.equals(
         env,
-        repr({"LD_LIBRARY_PATH": sysroot.workspace_root + "/lib"}),
+        repr({"LD_LIBRARY_PATH": sdkroot + "/lib"}),
         sysroot_substitutions(sysroot, {"LD_LIBRARY_PATH": "{sysroot}/lib"})["{env}"],
+    )
+
+    # A sysroot at the root of an external repo has no trailing slash.
+    asserts.equals(
+        env,
+        sysroot.workspace_root,
+        sysroot_substitutions(Label("@bazel_skylib//:BUILD"), {})["{sdkroot}"],
+    )
+
+    main_repo_sysroot = Label("//test/fixtures/toolchains:BUILD")
+    asserts.equals(
+        env,
+        "test/fixtures/toolchains",
+        sysroot_substitutions(main_repo_sysroot, {})["{sdkroot}"],
     )
 
     return unittest.end(env)

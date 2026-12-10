@@ -279,8 +279,9 @@ and defines Swift and C++ toolchains targeting `wasm32-unknown-wasip1`.
 _toolchain = tag_class(attrs = {
     "env": attr.string_dict(
         doc = """\
-Environment variables for the exec Swift toolchain. `{sysroot}` in a value is
-replaced with the root of that platform's `sysroot`.
+Environment variables for the exec Swift toolchain, also set when `swift_test`
+targets run. `{sysroot}` in a value is replaced with the package path of that
+platform's `sysroot`.
 """,
     ),
     "name": attr.string(
@@ -300,7 +301,7 @@ their hashes. For instance:
         doc = """\
 A dictionary of platforms and the sysroot files for their exec Swift toolchain.
 
-The exec Swift toolchain passes the sysroot's root as `-sdk` and adds the files
+The exec Swift toolchain passes the label's package directory as `-sdk` and adds the files
 to the inputs of its Swift tools. Without it, `-sdk` comes from the C++
 toolchain's sysroot.
 """,

@@ -69,12 +69,17 @@ def sysroot_substitutions(sysroot, env):
     Args:
         sysroot: A `Label` of the sysroot files, or `None`.
         env: A string dict of environment variables for the exec toolchain.
-            `{sysroot}` in a value is replaced with the sysroot's root.
+            `{sysroot}` in a value is replaced with the sysroot's package path.
 
     Returns:
         A dict of template substitutions.
     """
-    sdkroot = sysroot.workspace_root if sysroot else ""
+
+    # `paths.join` keeps a trailing slash when the package is empty, which
+    # `-sdk` consumers (and argv matching) would see as a different path.
+    sdkroot = paths.join(sysroot.workspace_root, sysroot.package).rstrip("/") if sysroot else ""
+    if sysroot and not sdkroot:
+        fail("sysroot `{}` must be in a package, not the root of the main repository".format(sysroot))
     for key, value in env.items():
         if "{sysroot}" in value and not sysroot:
             fail("env `{}` uses `{{sysroot}}` but no sysroot is set".format(key))
@@ -148,8 +153,9 @@ standalone_toolchain = repository_rule(
     attrs = {
         "env": attr.string_dict(
             doc = """\
-Environment variables for the exec Swift toolchain. `{sysroot}` in a value is
-replaced with the sysroot's root. The embedded toolchain is unaffected.
+Environment variables for the exec Swift toolchain and its `swift_test` runs.
+`{sysroot}` in a value is replaced with the sysroot's package path. The embedded
+toolchain is unaffected.
 """,
         ),
         "platform": attr.string(
@@ -166,7 +172,7 @@ replaced with the sysroot's root. The embedded toolchain is unaffected.
         "sysroot": attr.label(
             doc = """\
 Label of the files of a sysroot to build against. The exec Swift toolchain passes
-the sysroot's root as `-sdk` and adds the files to the inputs of its Swift tools.
+the label's package directory as `-sdk` and adds the files to the inputs of its Swift tools.
 """,
         ),
         "_build_template": attr.label(
