@@ -145,7 +145,9 @@ tasks:
       LIB: "%VCToolsInstallDir%\\lib\\x64;%WindowsSdkDir%\\lib\\%WindowsSDKVersion%\\ucrt\\x64;%WindowsSdkDir%\\lib\\%WindowsSDKVersion%\\um\\x64"
     build_targets:
       - "@rules_swift//examples/xplatform/hello_world"
+    test_targets:
       - "@rules_swift//examples/xplatform/xctest"
+      - "@rules_swift//examples/xplatform/swift_testing"
 
   doc_tests:
     name: "Doc tests"

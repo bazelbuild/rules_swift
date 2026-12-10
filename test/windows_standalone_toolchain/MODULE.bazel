@@ -1,8 +1,9 @@
-"""Builds the cross-platform examples with the swift.org Windows toolchain.
+"""Builds and tests the cross-platform examples with the swift.org Windows toolchain.
 
 Run on a Windows x86_64 host from this directory:
 
-    bazel build @rules_swift//examples/xplatform/hello_world @rules_swift//examples/xplatform/xctest
+    bazel build @rules_swift//examples/xplatform/hello_world
+    bazel test @rules_swift//examples/xplatform/xctest @rules_swift//examples/xplatform/swift_testing
 """
 
 module(name = "rules_swift_windows_standalone_toolchain_test")

@@ -188,7 +188,8 @@ def _windows_toolchain(repository_ctx, installer):
     _extract_windows_installer(repository_ctx, installer, cpu)
     repository_ctx.file(".swift-version", repository_ctx.attr.swift_version)
 
-    root = "external/" + repository_ctx.name
+    # swift_test runs from its runfiles directory, so the runtime paths must be absolute.
+    root = str(repository_ctx.path(".")).replace("\\", "/")
     library = "Platforms/Windows.platform/Developer/Library"
     repository_ctx.template(
         "BUILD.bazel",
@@ -203,8 +204,6 @@ def _windows_toolchain(repository_ctx, installer):
             "{xctest_version}": _library_version(repository_ctx, library, "XCTest-"),
         },
     )
-    if hasattr(repository_ctx, "repo_metadata"):
-        return repository_ctx.repo_metadata(reproducible = True)
     return None
 
 def _standalone_toolchain_impl(repository_ctx):
