@@ -42,7 +42,7 @@ extension DispatchQueue {
   func asyncAfter(
     deadline: DispatchTime,
     group: DispatchGroup,
-    execute work: @escaping () -> Void
+    execute work: @escaping @Sendable () -> Void
   ) {
     group.enter()
     asyncAfter(deadline: deadline) {

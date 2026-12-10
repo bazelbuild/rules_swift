@@ -31,9 +31,4 @@ class SimpleTests: XCTestCase {
     // TAP to go red for an intentional failure.
     XCTAssertEqual(value, 4)
   }
-
-  static var allTests = [
-    ("testThatWillSucceed", testThatWillSucceed),
-    ("testThatWillFailIfChanged", testThatWillFailIfChanged),
-  ]
 }
