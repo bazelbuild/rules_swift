@@ -285,12 +285,12 @@ cc_toolchain(
 
 swift_tools(
     name = "tools",
-    additional_inputs = glob(
+    additional_inputs = [
+        "usr/bin/swift",
+        "usr/bin/swift-frontend",
+    ] + glob(
         [
             "usr/lib/swift/**",
-        ] + [
-            "usr/bin/swift",
-            "usr/bin/swift-frontend",
         ],
         exclude = [
             # for now we only tested embedded, linux and macos so we can exclude files needed for
