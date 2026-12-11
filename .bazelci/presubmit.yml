@@ -9,6 +9,8 @@ x_defaults:
       - "//..."
     test_targets:
       - "//..."
+      # Run the LLDB test on GitHub Actions, where the macOS image enables debugger authorization.
+      - "-//test/hermetic_pcm:lldb_explicit_modules_test"
   linux_common: &linux_common
     platform: ubuntu2204
     build_targets:
