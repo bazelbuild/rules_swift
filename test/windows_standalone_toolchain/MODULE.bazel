@@ -1,0 +1,27 @@
+"""Builds and tests the cross-platform examples with the swift.org Windows toolchain.
+
+Run on a Windows x86_64 host from this directory:
+
+    bazel build @rules_swift//examples/xplatform/hello_world
+    bazel test @rules_swift//examples/xplatform/xctest @rules_swift//examples/xplatform/swift_testing
+"""
+
+module(name = "rules_swift_windows_standalone_toolchain_test")
+
+bazel_dep(name = "rules_swift")
+local_path_override(
+    module_name = "rules_swift",
+    path = "../..",
+)
+
+swift = use_extension("@rules_swift//swift:extensions.bzl", "swift")
+swift.toolchain(
+    name = "swift_toolchain",
+    platform_sha256 = {
+        "windows10": "a4f1369833f77de28dbac998c8debe1c1d6044410dc6380238ae61a0d7ce5f77",
+    },
+    swift_version = "6.4.3",
+)
+use_repo(swift, "swift_toolchain")
+
+register_toolchains("@swift_toolchain//:all")

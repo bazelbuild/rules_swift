@@ -3,8 +3,10 @@
 This module provides the `toolchains_repository` repository rule and helper functions
 for generating Bazel toolchain declarations. It creates platform-specific toolchain
 configurations for Swift compilation, including embedded, exec, and cross-compilation
-toolchains with appropriate platform constraints for macOS and Linux.
+toolchains with appropriate platform constraints for macOS, Linux and Windows.
 """
+
+load(":standalone_toolchain.bzl", "WINDOWS_PLATFORMS")
 
 _TOOLCHAIN_PLATFORM = """
 # Toolchains from repository: `{toolchain_repository}`
@@ -103,6 +105,11 @@ def _exec_compatible_with_for_platform(platform):
         return [
             "@platforms//os:macos",
         ]
+    if platform in WINDOWS_PLATFORMS:
+        return [
+            "@platforms//os:windows",
+            "@platforms//cpu:" + WINDOWS_PLATFORMS[platform],
+        ]
     return [
         "@platforms//os:linux",
         "@platforms//cpu:{}".format("aarch64" if "aarch64" in platform else "x86_64"),
@@ -119,6 +126,15 @@ def toolchains_for_platform(platform, toolchain_repository):
     Returns:
         BUILD file content declaring the Swift and C++ toolchains.
     """
+
+    # The Windows toolchain only builds for Windows, with the host's MSVC.
+    if platform in WINDOWS_PLATFORMS:
+        return _EXEC_TOOLCHAIN_PLATFORM.format(
+            exec_compatible_with = _exec_compatible_with_for_platform(platform),
+            platform = platform,
+            toolchain_repository = toolchain_repository,
+        )
+
     content = _TOOLCHAIN_PLATFORM.format(
         exec_compatible_with = _exec_compatible_with_for_platform(platform),
         platform = platform,
