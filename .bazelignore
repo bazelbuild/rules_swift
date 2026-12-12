@@ -1,1 +1,3 @@
 examples/toolchain
+third_party/rules_swift_non_root_toolchain_test
+third_party/rules_swift_same_name_toolchain_test

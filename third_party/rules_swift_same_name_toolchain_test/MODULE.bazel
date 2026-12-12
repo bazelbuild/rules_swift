@@ -1,0 +1,16 @@
+module(
+    name = "rules_swift_same_name_toolchain_test",
+    version = "0.0.0",
+)
+
+bazel_dep(
+    name = "rules_swift",
+    version = "0",
+)
+
+swift = use_extension("@rules_swift//swift:extensions.bzl", "swift")
+swift.toolchain(
+    name = "swift_toolchain",
+    swift_version = "6.4.0",
+)
+use_repo(swift, "swift_toolchain")
