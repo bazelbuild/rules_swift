@@ -224,6 +224,16 @@ def features_test_suite(name, tags = []):
         target_under_test = "//test/fixtures/features:fixture_with_additional_internal_feature",
     )
 
+    # Verify that a target can disable a feature even when the toolchain
+    # enables it by default and the rule explicitly requests it.
+    feature_configuration_test(
+        name = "{}_disabled_feature_overrides_request_and_default".format(name),
+        expected_disabled_features = ["swift.file_prefix_map"],
+        expected_enabled_features = ["swift.test_feature"],
+        tags = all_tags,
+        target_under_test = "//test/fixtures/features:fixture_with_conflicting_features",
+    )
+
     default_test(
         name = "{}_default_test".format(name),
         tags = all_tags,

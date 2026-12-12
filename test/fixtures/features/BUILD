@@ -28,3 +28,13 @@ feature_configuration_test_fixture(
     ],
     tags = FIXTURE_TAGS,
 )
+
+feature_configuration_test_fixture(
+    name = "fixture_with_conflicting_features",
+    additional_features = [
+        "swift.file_prefix_map",
+        "swift.test_feature",
+    ],
+    features = ["-swift.file_prefix_map"],
+    tags = FIXTURE_TAGS,
+)
