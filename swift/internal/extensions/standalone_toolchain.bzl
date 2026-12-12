@@ -6,6 +6,7 @@ Supports both macOS (.pkg) and Linux (.tar.gz) toolchain formats, with automatic
 platform detection and appropriate extraction methods.
 """
 
+load("@bazel_skylib//lib:dicts.bzl", "dicts")
 load("@bazel_skylib//lib:paths.bzl", "paths")
 
 # Download URLs are documented in the OpenAPI spec here:
@@ -62,6 +63,32 @@ def _run(repository_ctx, command):
 
     return result.stdout.strip()
 
+def sysroot_substitutions(sysroot, env):
+    """Returns the BUILD template substitutions for the optional sysroot and env.
+
+    Args:
+        sysroot: A `Label` of the sysroot files, or `None`.
+        env: A string dict of environment variables for the exec toolchain.
+            `{sysroot}` in a value is replaced with the sysroot's package path.
+
+    Returns:
+        A dict of template substitutions.
+    """
+
+    # `paths.join` keeps a trailing slash when the package is empty, which
+    # `-sdk` consumers (and argv matching) would see as a different path.
+    sdkroot = paths.join(sysroot.workspace_root, sysroot.package).rstrip("/") if sysroot else ""
+    if sysroot and not sdkroot:
+        fail("sysroot `{}` must be in a package, not the root of the main repository".format(sysroot))
+    for key, value in env.items():
+        if "{sysroot}" in value and not sysroot:
+            fail("env `{}` uses `{{sysroot}}` but no sysroot is set".format(key))
+    return {
+        "{env}": repr({key: value.replace("{sysroot}", sdkroot) for key, value in env.items()}),
+        "{sdkroot}": sdkroot,
+        "{sysroot_inputs}": repr([str(sysroot)]) if sysroot else "[]",
+    }
+
 def _standalone_toolchain_impl(repository_ctx):
     url = get_download_url(repository_ctx.attr.swift_version, repository_ctx.attr.platform)
     filename = paths.basename(url)
@@ -109,10 +136,13 @@ def _standalone_toolchain_impl(repository_ctx):
     repository_ctx.template(
         "BUILD.bazel",
         repository_ctx.attr._build_template,
-        substitutions = {
-            "{linux_sysroot_version}": linux_sysroot_version,
-            "{swift_version}": repository_ctx.attr.swift_version,
-        },
+        substitutions = dicts.add(
+            {
+                "{linux_sysroot_version}": linux_sysroot_version,
+                "{swift_version}": repository_ctx.attr.swift_version,
+            },
+            sysroot_substitutions(repository_ctx.attr.sysroot, repository_ctx.attr.env),
+        ),
     )
     if hasattr(repository_ctx, "repo_metadata"):
         return repository_ctx.repo_metadata(reproducible = True)
@@ -121,6 +151,13 @@ def _standalone_toolchain_impl(repository_ctx):
 standalone_toolchain = repository_rule(
     implementation = _standalone_toolchain_impl,
     attrs = {
+        "env": attr.string_dict(
+            doc = """\
+Environment variables for the exec Swift toolchain and its `swift_test` runs.
+`{sysroot}` in a value is replaced with the sysroot's package path. The embedded
+toolchain is unaffected.
+""",
+        ),
         "platform": attr.string(
             doc = "The host platform name in the swift package download URL",
             mandatory = True,
@@ -131,6 +168,12 @@ standalone_toolchain = repository_rule(
         "swift_version": attr.string(
             doc = "Version of the swift toolchain to be installed.",
             mandatory = True,
+        ),
+        "sysroot": attr.label(
+            doc = """\
+Label of the files of a sysroot to build against. The exec Swift toolchain passes
+the label's package directory as `-sdk` and adds the files to the inputs of its Swift tools.
+""",
         ),
         "_build_template": attr.label(
             default = "//swift/internal/extensions:toolchain.BUILD",
