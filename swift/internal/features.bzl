@@ -14,7 +14,6 @@
 
 """Helper functions for working with Bazel features."""
 
-load("@bazel_skylib//lib:new_sets.bzl", "sets")
 load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
 load(
     ":feature_names.bzl",
@@ -185,12 +184,13 @@ def configure_features(
 
     _check_internal_features(ctx = ctx)
 
-    all_requestable_features, all_unsupported_features = _compute_features(
+    enabled_features, all_unsupported_features = _compute_features(
         label = ctx.label,
         requested_features = requested_features,
         swift_toolchain = toolchains.swift,
         unsupported_features = unsupported_features,
     )
+    all_requestable_features = enabled_features.keys()
     cc_feature_configuration = cc_common.configure_features(
         ctx = ctx,
         cc_toolchain = toolchains.cc,
@@ -216,7 +216,7 @@ def configure_features(
     return struct(
         _cc_feature_configuration = cc_feature_configuration,
         _cc_feature_configuration_no_parse_headers = cc_feature_configuration_no_parse_headers,
-        _enabled_features = all_requestable_features,
+        _enabled_features = enabled_features,
         # Capture the label of the calling target so that it can be passed to
         # the worker as additional context, without requiring the user to pass
         # it in separately.
@@ -502,97 +502,38 @@ def _compute_features(
     Returns:
         A tuple containing two elements:
 
-        1.  The list of features that should be enabled for the target.
+        1.  A dictionary keyed by enabled feature name, in request order.
         2.  The list of features that should be disabled for the target.
     """
 
-    # This treats the requested and disabled features as coming from different layers. The layers
-    # are applied from most general to most specific, with features requested or disabled by more
-    # specific layers overriding those from more general layers. Features that are unsupported by
-    # the toolchain are treated as the most specific layer of all.
+    enabled = {name: None for name in swift_toolchain.requested_features}
+    disabled = {}
 
-    def _make_feature_updater():
-        # Starlark doesn't support re-binding variables captured from an enclosing lexical scope
-        # so we resort to mutation to achieve the same result.
-        state = {
-            "disabled_features": sets.make([]),
-            "requested_features": sets.make([]),
-        }
-
-        def _update_features(newly_requested_features, newly_disabled_features):
-            newly_requested_features_set = sets.make(newly_requested_features)
-            newly_disabled_features_set = sets.make(newly_disabled_features)
-
-            # If a feature is both requested and disabled at the same level, it is disabled.
-            newly_requested_features_set = sets.difference(
-                newly_requested_features_set,
-                newly_disabled_features_set,
-            )
-
-            requested_features_set = state["requested_features"]
-            disabled_features_set = state["disabled_features"]
-
-            # If a feature was requested at a higher level then disabled more narrowly we must
-            # remove it from the requested feature set.
-            requested_features_set = sets.difference(
-                requested_features_set,
-                newly_disabled_features_set,
-            )
-
-            # If a feature was disabled at a higher level then requested more narrowly we must
-            # remove it from the disabled feature set.
-            disabled_features_set = sets.difference(
-                disabled_features_set,
-                newly_requested_features_set,
-            )
-
-            requested_features_set = sets.union(
-                requested_features_set,
-                newly_requested_features_set,
-            )
-            disabled_features_set = sets.union(
-                disabled_features_set,
-                newly_disabled_features_set,
-            )
-
-            state["requested_features"] = requested_features_set
-            state["disabled_features"] = disabled_features_set
-
-        def _requested_features():
-            return sets.to_list(state["requested_features"])
-
-        def _disabled_features():
-            return sets.to_list(state["disabled_features"])
-
-        return struct(
-            update_features = _update_features,
-            requested_features = _requested_features,
-            disabled_features = _disabled_features,
-        )
-
-    feature_updater = _make_feature_updater()
-
-    # Features requested by the toolchain provide the default set of features.
-    # Unsupported features are not a default, but an override, and are applied later.
-    feature_updater.update_features(swift_toolchain.requested_features, [])
+    def update_features(requested, unsupported):
+        layer_disabled = {name: None for name in unsupported}
+        for name in requested:
+            if name not in layer_disabled:
+                disabled.pop(name, None)
+                enabled[name] = None
+        for name in layer_disabled:
+            enabled.pop(name, None)
+            disabled[name] = None
 
     for package_configuration in swift_toolchain.package_configurations:
         if label_matches_package_specs(
             label = label,
             package_specs = package_configuration.package_specs,
         ):
-            feature_updater.update_features(
+            update_features(
                 package_configuration.enabled_features,
                 package_configuration.disabled_features,
             )
 
     # Features specified at the target, package, or `--features` level override any from the
     # toolchain or toolchain-level package configuration.
-    feature_updater.update_features(requested_features, unsupported_features)
+    update_features(requested_features, unsupported_features)
 
     # Features that are unsupported by the toolchain override any requests for those features.
-    feature_updater.update_features([], swift_toolchain.unsupported_features)
+    update_features([], swift_toolchain.unsupported_features)
 
-    all_disabled_features = feature_updater.disabled_features()
-    all_requested_features = feature_updater.requested_features()
-    return (all_requested_features, all_disabled_features)
+    return (enabled, disabled.keys())
