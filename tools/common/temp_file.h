@@ -60,11 +60,13 @@ class TempFile {
       return nullptr;
     }
 #else
-    if (::mkstemp(path.data()) < 0) {
+    const int fd = ::mkstemp(path.data());
+    if (fd < 0) {
       std::cerr << "Failed to create temporary file '" << temporary
                 << "': " << strerror(errno) << "\n";
       return nullptr;
     }
+    ::close(fd);
 #endif
 
     return std::unique_ptr<TempFile>(new TempFile(path));

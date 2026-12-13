@@ -130,3 +130,18 @@ cc_library(
         ],
     }),
 )
+
+cc_test(
+    name = "temp_file_test",
+    size = "small",
+    srcs = ["temp_file_test.cc"],
+    copts = ["-std=c++17"],
+    target_compatible_with = select({
+        "@platforms//os:windows": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
+    deps = [
+        ":temp_file",
+        "@googletest//:gtest_main",
+    ],
+)
