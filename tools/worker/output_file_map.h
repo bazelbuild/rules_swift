@@ -36,7 +36,7 @@ class OutputFileMap {
   // A map containing expected output files that will be generated in the
   // incremental storage area. The key is the original object path; the
   // corresponding value is its location in the incremental storage area.
-  const std::map<std::string, std::string> incremental_outputs() const {
+  const std::map<std::string, std::string>& incremental_outputs() const {
     return incremental_outputs_;
   }
 
