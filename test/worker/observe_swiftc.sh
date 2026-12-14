@@ -2,6 +2,13 @@
 
 set -euo pipefail
 
+# Only the response file passed to the compiler should exist during the job.
+params=("$TMPDIR"/swiftc_params.*)
+if [[ "${#params[@]}" -ne 1 || ! "${params[0]}" -ef "${1#@}" ]]; then
+	echo "Expected only $1, found ${params[*]}" >&2
+	exit 1
+fi
+
 # Observe the worker's invalidation decisions before Swift updates its records.
 mkdir -p observed_dependencies
 for dependency in "$INCREMENTAL_DIR"/*.swiftdeps "$INCREMENTAL_DIR"/*.priors; do
