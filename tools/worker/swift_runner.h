@@ -124,14 +124,13 @@ class SwiftRunner {
   //
   // This method has file system side effects, creating temporary files and
   // directories as needed for a particular substitution.
-  template <typename Iterator>
-  bool ProcessArgument(Iterator& itr, const std::string& arg,
+  bool ProcessArgument(std::vector<std::string>::const_iterator& itr,
+                       const std::string& arg,
                        std::function<void(const std::string&)> consumer);
 
-  // Parses arguments to ivars and returns a vector of strings from the
-  // iterator. This method doesn't actually mutate any of the arguments.
-  template <typename Iterator>
-  std::vector<std::string> ParseArguments(Iterator itr);
+  // Collects state before rewriting arguments so later flags can affect
+  // earlier ones, such as -dump-ast disabling whole-module optimization.
+  void ParseArguments(const std::vector<std::string>& args);
 
   // Applies substitutions to the given command line arguments and populates the
   // `tool_args_` and `args_` vectors.
