@@ -98,10 +98,12 @@ cc_library(
     name = "swift_runner",
     srcs = [
         "output_file_map.cc",
-        "output_file_map.h",
         "swift_runner.cc",
     ],
-    hdrs = ["swift_runner.h"],
+    hdrs = [
+        "output_file_map.h",
+        "swift_runner.h",
+    ],
     copts = selects.with_or({
         ("//tools:clang-cl", "//tools:msvc"): [
             "/std:c++17",

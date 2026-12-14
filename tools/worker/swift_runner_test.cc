@@ -23,6 +23,7 @@
 #include "gtest/gtest.h"
 #include "tools/common/xcode_symlink_test_fixture.h"
 #include "tools/worker/hermetic_symlink.h"
+#include "tools/worker/output_file_map.h"
 
 namespace bazel_rules_swift {
 namespace {
@@ -32,6 +33,21 @@ using ::testing::ElementsAre;
 using ::testing::ElementsAreArray;
 using ::testing::Pair;
 using SwiftRunnerTest = XcodeSymlinkTest;
+
+TEST(OutputFileMapTest, RecordsOneDependencyPerSourceWithMultipleOutputs) {
+  const auto path = std::filesystem::path(::testing::TempDir()) / "module.json";
+  std::ofstream(path) << R"({
+    "A.swift": {"object": "A.o", "const-values": "A.swiftconstvalues"},
+    "B.swift": {"object": "B.o"}
+  })";
+
+  OutputFileMap map;
+  map.ReadFromPath(path.string());
+  EXPECT_THAT(
+      map.incremental_dependencies(),
+      ::testing::UnorderedElementsAre(::testing::EndsWith("module.swiftdeps"),
+                                      "A.swiftdeps", "B.swiftdeps"));
+}
 
 TEST_F(SwiftRunnerTest,
        CanonicalizesSymlinkedDeveloperDirAndSdkRootInEnvAndArgs) {
