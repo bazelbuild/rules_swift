@@ -633,26 +633,17 @@ bool SwiftRunner::ProcessPossibleResponseFile(
                                         : arg_from_file);
   }
 
-  auto parsed_args = ParseArguments(args);
-  if (force_response_file_) {
-    for (auto it = parsed_args.begin(); it != parsed_args.end(); ++it) {
-      ProcessArgument(it, *it, consumer);
-    }
-    return true;
-  }
-
-  // Otherwise, open the file and process the arguments.
+  ParseArguments(args);
   bool changed = false;
-  for (auto it = parsed_args.begin(); it != parsed_args.end(); ++it) {
+  for (auto it = args.cbegin(); it != args.cend(); ++it) {
     changed |= ProcessArgument(it, *it, consumer);
   }
 
-  return changed;
+  return force_response_file_ || changed;
 }
 
-template <typename Iterator>
 bool SwiftRunner::ProcessArgument(
-    Iterator& itr, const std::string& arg,
+    std::vector<std::string>::const_iterator& itr, const std::string& arg,
     std::function<void(const std::string&)> consumer) {
   // Response files are expanded and their contents processed recursively.
   if (arg[0] == '@') {
@@ -789,19 +780,9 @@ bool SwiftRunner::ProcessArgument(
   return changed;
 }
 
-template <typename Iterator>
-std::vector<std::string> SwiftRunner::ParseArguments(Iterator itr) {
-  // Reads every argument into a vector (so the stream backing a response file
-  // is only read once) while recording the state that `ProcessArgument` and
-  // `Run` rely on. Crucially, this also collects the state that is consulted
-  // while *rewriting* other arguments (the global index store path and whether
-  // this is a `-dump-ast` invocation), so that those decisions are independent
-  // of the order in which the arguments appear.
-  std::vector<std::string> out_args;
-  for (auto it = itr.begin(); it != itr.end(); ++it) {
-    std::string arg = *it;
-    out_args.push_back(arg);
-
+void SwiftRunner::ParseArguments(const std::vector<std::string>& args) {
+  for (auto it = args.begin(); it != args.end(); ++it) {
+    const std::string& arg = *it;
     absl::string_view value = arg;
     if (absl::ConsumePrefix(&value, "-Xwrapped-swift=")) {
       if (absl::ConsumePrefix(&value, "-global-index-store-import-path=")) {
@@ -827,7 +808,6 @@ std::vector<std::string> SwiftRunner::ParseArguments(Iterator itr) {
     } else if (arg == "-output-file-map") {
       ++it;
       output_file_map_path_ = *it;
-      out_args.push_back(*it);
     } else if (arg == "-dump-ast") {
       is_dump_ast_ = true;
     } else if (arg == "-verify") {
@@ -835,27 +815,22 @@ std::vector<std::string> SwiftRunner::ParseArguments(Iterator itr) {
     } else if (arg == "-emit-module-path") {
       ++it;
       emit_module_path_ = *it;
-      out_args.push_back(*it);
     } else if (arg == "-module-name") {
       ++it;
       module_name_ = *it;
-      out_args.push_back(*it);
     } else if (arg == "-module-alias") {
       ++it;
       std::pair<std::string, std::string> source_and_alias =
           absl::StrSplit(*it, absl::MaxSplits('=', 1));
       alias_to_source_mapping_[source_and_alias.second] =
           source_and_alias.first;
-      out_args.push_back(*it);
     } else if (arg == "-target") {
       ++it;
       target_triple_ = *it;
-      out_args.push_back(*it);
     } else if (arg == "-v") {
       verbose_ = true;
     }
   }
-  return out_args;
 }
 
 void SwiftRunner::AddOriginalDeveloperDirPrefixMaps() {
@@ -892,13 +867,13 @@ void SwiftRunner::ProcessArguments(const std::vector<std::string>& args) {
   tool_args_.push_back("/usr/bin/xcrun");
 #endif
 
-  // The tool is assumed to be the first argument. Push it directly.
-  auto parsed_args = ParseArguments(args);
+  ParseArguments(args);
 
-  auto it = parsed_args.begin();
+  // The tool is assumed to be the first argument. Push it directly.
+  auto it = args.begin();
   tool_args_.push_back(*it++);
 
-  while (it != parsed_args.end()) {
+  while (it != args.end()) {
     ProcessArgument(it, *it,
                     [&](const std::string& arg) { args_.push_back(arg); });
     ++it;
