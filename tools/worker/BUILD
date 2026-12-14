@@ -41,7 +41,6 @@ cc_library(
         ":swift_runner",
         ":worker_protocol",
         "//tools/common:file_system",
-        "//tools/common:temp_file",
         "@nlohmann_json//:json",
     ],
 )

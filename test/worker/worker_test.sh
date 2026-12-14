@@ -122,7 +122,7 @@ EOF_REQUEST
 	{
 		tr -d '\n' <request.json
 		printf '\n'
-	} | "$WORKER_TEST_WORKER" --persistent_worker "$observer" \
+	} | TMPDIR="$TEST_TMPDIR" "$WORKER_TEST_WORKER" --persistent_worker "$observer" \
 		"${compiler_arguments[@]}" "$universal_argument" \
 		>response.json 2>worker.log || worker_exit_code=$?
 	if [[ "$worker_exit_code" != 254 ]] ||
