@@ -112,8 +112,6 @@ void OutputFileMap::UpdateForIncremental(const std::string& path) {
                                .replace_extension(".swiftdeps")
                                .string();
         }
-
-        incremental_dependencies.push_back(swiftdeps_path);
       } else if (kind == "swiftdoc" || kind == "swiftinterface" ||
                  kind == "swiftmodule" || kind == "swiftsourceinfo") {
         // Module/interface outputs should be moved to the incremental storage
@@ -127,15 +125,12 @@ void OutputFileMap::UpdateForIncremental(const std::string& path) {
                                .replace_extension(".swiftdeps")
                                .string();
         }
-
-        incremental_dependencies.push_back(swiftdeps_path);
       } else if (kind == "swift-dependencies") {
         // Only derived-file maps need explicit per-source dependency paths.
         // So we ignore other entries, including those added by a previous
         // rewrite.
         if (is_derived_ && !src.empty()) {
           swiftdeps_path = MakeIncrementalOutputPath(path, is_derived_);
-          incremental_dependencies.push_back(swiftdeps_path);
 
           // Module-only compilations also produce per-source partial modules.
           // The driver checks that all outputs exist before skipping a source;
@@ -154,9 +149,9 @@ void OutputFileMap::UpdateForIncremental(const std::string& path) {
       }
     }
 
-    // When split compiling both output_file_maps need src level swiftdeps
     if (!swiftdeps_path.empty()) {
       src_map["swift-dependencies"] = swiftdeps_path;
+      incremental_dependencies.push_back(swiftdeps_path);
     }
 
     new_output_file_map[src] = src_map;
