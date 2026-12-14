@@ -18,6 +18,13 @@ exports_files([
     "usr/bin/llvm-strip",
 ])
 
+### Tools that callers run outside of the Swift rules (formatting, coverage). ###
+exports_files([
+    "usr/bin/llvm-cov",
+    "usr/bin/llvm-profdata",
+    "usr/bin/swift-format",
+])
+
 ### Tools referenced by Swift SDK cross-compilation repositories. ###
 
 exports_files([
