@@ -19,6 +19,7 @@
 #include <map>
 #include <nlohmann/json.hpp>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -85,19 +86,15 @@ void OutputFileMap::UpdateForIncremental(const std::string& path) {
   auto swiftdeps_path = MakeIncrementalOutputPath(new_path, is_derived_);
   module_map["swift-dependencies"] = swiftdeps_path;
   incremental_dependencies.push_back(swiftdeps_path);
-  new_output_file_map[""] = module_map;
+  new_output_file_map[""] = std::move(module_map);
 
-  for (auto& element : json_.items()) {
-    auto src = element.key();
-    auto outputs = element.value();
-
+  for (const auto& [src, outputs] : json_.items()) {
     nlohmann::json src_map;
     std::string swiftdeps_path;
 
     // Process the outputs for the current source file.
-    for (auto& output : outputs.items()) {
-      auto kind = output.key();
-      auto path = output.value().get<std::string>();
+    for (const auto& [kind, value] : outputs.items()) {
+      const auto& path = value.get_ref<const std::string&>();
 
       if (kind == "object" || kind == "const-values") {
         // If the file kind is "object" or "const-values", we want to update the
@@ -154,10 +151,10 @@ void OutputFileMap::UpdateForIncremental(const std::string& path) {
       incremental_dependencies.push_back(swiftdeps_path);
     }
 
-    new_output_file_map[src] = src_map;
+    new_output_file_map[src] = std::move(src_map);
   }
 
-  json_ = new_output_file_map;
-  incremental_outputs_ = incremental_outputs;
-  incremental_dependencies_ = incremental_dependencies;
+  json_ = std::move(new_output_file_map);
+  incremental_outputs_ = std::move(incremental_outputs);
+  incremental_dependencies_ = std::move(incremental_dependencies);
 }
