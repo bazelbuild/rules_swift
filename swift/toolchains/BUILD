@@ -87,7 +87,7 @@ xcode_swift_toolchain(
     toolchain(
         name = "xcode-sdk-toolchain-" + arch,
         exec_compatible_with = [
-            "@platforms//os:macos",
+            "@platforms//os:osx",
         ],
         target_compatible_with = constraints,
         toolchain = ":xcode-sdk-toolchain",
@@ -101,7 +101,7 @@ xcode_swift_toolchain(
     toolchain(
         name = "xcode-toolchain-" + arch,
         exec_compatible_with = [
-            "@platforms//os:macos",
+            "@platforms//os:osx",
         ],
         target_compatible_with = constraints,
         toolchain = ":xcode-toolchain",
