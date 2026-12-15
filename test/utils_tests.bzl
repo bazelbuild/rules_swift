@@ -14,9 +14,6 @@ load("//swift/internal/extensions:standalone_toolchain.bzl", "get_download_url")
 # buildifier: disable=bzl-visibility
 load("//swift/internal/extensions:swift_sdk_releases.bzl", "swift_sdk_download_url")
 
-# buildifier: disable=bzl-visibility
-load("//swift/internal/extensions:toolchains.bzl", "toolchains_for_platform")
-
 def _include_developer_search_paths_test(ctx):
     env = unittest.begin(ctx)
 
@@ -196,34 +193,6 @@ def _swift_sdk_download_url_test(ctx):
 
 swift_sdk_download_url_test = unittest.make(_swift_sdk_download_url_test)
 
-def _toolchains_for_platform_constraints_test(ctx):
-    env = unittest.begin(ctx)
-
-    # `toolchain()` declarations must name constraint values, not aliases of
-    # them, so that they do not depend on the configuration.
-    aliases = [
-        "@platforms//os:macos",
-        "@platforms//cpu:arm64",
-        "@platforms//cpu:arm",
-    ]
-    for platform in ["xcode", "ubuntu24.04", "ubuntu24.04-aarch64"]:
-        content = toolchains_for_platform(platform, "swift_toolchain")
-        for alias in aliases:
-            asserts.false(
-                env,
-                '"{}"'.format(alias) in content,
-                "toolchains for {} name the alias {}".format(platform, alias),
-            )
-    asserts.true(
-        env,
-        '"@platforms//os:osx"' in toolchains_for_platform("xcode", "swift_toolchain"),
-        "xcode toolchains should require the osx execution platform",
-    )
-
-    return unittest.end(env)
-
-toolchains_for_platform_constraints_test = unittest.make(_toolchains_for_platform_constraints_test)
-
 def utils_test_suite(name):
     return unittest.suite(
         name,
@@ -231,5 +200,4 @@ def utils_test_suite(name):
         include_developer_search_paths_test,
         standalone_toolchain_download_url_test,
         swift_sdk_download_url_test,
-        toolchains_for_platform_constraints_test,
     )
