@@ -17,8 +17,8 @@
 load("@bazel_skylib//lib:shell.bzl", "shell")
 load(
     "//swift/internal:toolchain_utils.bzl",
-    "get_swift_toolchain",
-    "use_swift_toolchain",
+    "find_all_toolchains",
+    "use_all_toolchains",
 )
 
 def _rlocationpath(ctx, file):
@@ -87,7 +87,7 @@ def _swift_toolchain_tool_impl(ctx):
             "`.`, `_`, `+` and `-`; got '{}'.".format(tool),
         )
 
-    swift_toolchain = get_swift_toolchain(ctx)
+    swift_toolchain = find_all_toolchains(ctx).swift
     multitool = getattr(swift_toolchain, "swift_multitool", None)
     if not multitool:
         fail(
@@ -204,6 +204,10 @@ that name from the same directory as the driver for toolchains that provide one
 (standalone swift.org toolchains), via `xcrun` for Xcode, or from `PATH`
 otherwise.
 
+With a custom driver (`//swift:default_swift_executable`), `swift` runs the
+`swift` next to that driver. If there is none, it runs the driver itself with
+`--driver-mode=swift`, which does not support subcommands such as `package`.
+
 It must be a bare tool name made of the characters `A-Z`, `a-z`, `0-9`, `.`,
 `_`, `+` and `-`; any other value, including an empty one, fails the build.
 """,
@@ -273,5 +277,5 @@ bazel run //:swift -- --version
 """,
     executable = True,
     implementation = _swift_toolchain_tool_impl,
-    toolchains = use_swift_toolchain(),
+    toolchains = use_all_toolchains(),
 )

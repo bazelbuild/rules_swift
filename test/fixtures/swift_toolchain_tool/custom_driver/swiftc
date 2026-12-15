@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Stand-in `swiftc` that `//test/swift_toolchain_tool` runs on macOS to check which
+# of a custom driver and its sibling `swift` the wrapper picks.
+set -o errexit -o nounset -o pipefail
+echo "fake swiftc: ${*}"

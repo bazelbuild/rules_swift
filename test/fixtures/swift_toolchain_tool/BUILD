@@ -14,10 +14,12 @@ licenses(["notice"])
 
 # Stand-in drivers for `--@rules_swift//swift:default_swift_executable` and the
 # `swift_executable` of the toolchains below. `bin/fake_swift.bat` is the
-# Windows one that `//test/swift_toolchain_tool` runs.
+# Windows one that `//test/swift_toolchain_tool` runs, and `custom_driver/swiftc`
+# is the macOS one, which has a sibling `swift`.
 exports_files([
     "bin/fake_swift.bat",
     "bin/swift",
+    "custom_driver/swiftc",
 ])
 
 ###############################################################################

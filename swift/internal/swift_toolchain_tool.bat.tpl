@@ -49,6 +49,10 @@ if defined DRIVER set "DRIVER=%DRIVER:/=\%"
 if defined DRIVER if "%TOOL_NAME%"=="swift" set "TOOL_PATH=%DRIVER%"
 if defined DRIVER if not "%TOOL_NAME%"=="swift" for %%I in ("%DRIVER%") do set "TOOL_PATH=%%~dpI%TOOL_NAME%%TOOL_SUFFIX%"
 
+rem A custom driver: `--driver-mode=swift` does not support subcommands such as
+rem `package`, so prefer the `swift` next to the driver, if there is one.
+if defined DRIVER if defined DRIVER_ARGS if "%TOOL_NAME%"=="swift" for %%I in ("%DRIVER%") do if exist "%%~dpIswift%TOOL_SUFFIX%" set "TOOL_PATH=%%~dpIswift%TOOL_SUFFIX%" & set "DRIVER_ARGS="
+
 if "%TOOL_PATH%"=="" echo "ERROR: swift_toolchain_tool: the Swift toolchain does not provide a 'swift' driver" 1>&2 & exit /b 1
 
 rem Check a path, but leave a bare name to the `PATH` lookup.

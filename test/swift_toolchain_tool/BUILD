@@ -20,8 +20,8 @@ swift_toolchain_tool(
 genrule(
     name = "swift_version_genrule",
     outs = ["swift_version.txt"],
-    cmd = "$(location :swift) --version > $@ 2>&1",
-    cmd_bat = "$(location :swift) --version > $@ 2>&1",
+    cmd = "$(execpath :swift) --version > $@ 2>&1",
+    cmd_bat = "$(execpath :swift) --version > $@ 2>&1",
     tools = [":swift"],
 )
 
@@ -115,4 +115,32 @@ transition_test(
     default_swift_executable = "//test/fixtures/swift_toolchain_tool:bin/fake_swift.bat",
     target = ":_fake_driver_version_test",
     target_compatible_with = ["@platforms//os:windows"],
+)
+
+# Runs a subcommand with a custom `swiftc` driver, and checks that the wrapper
+# runs the `swift` next to it, since `--driver-mode=swift` does not support
+# subcommands.
+_CUSTOM_DRIVER_PACKAGE_ARGS = [
+    "_main/test/swift_toolchain_tool/swift",
+    "'^fake swift: package --version$$'",
+    "package",
+    "--version",
+]
+
+sh_test(
+    name = "_custom_driver_package_test",
+    srcs = ["run_tool_test.sh"],
+    args = _CUSTOM_DRIVER_PACKAGE_ARGS,
+    data = [":swift"],
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:macos"],
+    deps = ["@bazel_tools//tools/bash/runfiles"],
+)
+
+transition_test(
+    name = "macos_custom_driver_package_test",
+    args = _CUSTOM_DRIVER_PACKAGE_ARGS,
+    default_swift_executable = "//test/fixtures/swift_toolchain_tool:custom_driver/swiftc",
+    target = ":_custom_driver_package_test",
+    target_compatible_with = ["@platforms//os:macos"],
 )

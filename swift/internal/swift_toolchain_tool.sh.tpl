@@ -120,6 +120,17 @@ if [[ -n "${swift_rlocationpath}" ]]; then
   if [[ -z "${swift}" || ! -e "${swift}" ]]; then
     fail "cannot locate the Swift driver '${swift_rlocationpath}' in runfiles"
   fi
+  if [[ "${tool}" == "swift" && ${#swift_args[@]} -gt 0 ]]; then
+    # A custom driver. `--driver-mode=swift` does not support subcommands such
+    # as `package`, so prefer the `swift` next to the driver, if there is one.
+    real_swift="$(resolve_path "${swift}")" ||
+      fail "cannot resolve the real path of '${swift}'"
+    for dir in "$(dirname "${swift}")" "$(dirname "${real_swift}")"; do
+      if [[ -x "${dir}/swift${tool_executable_suffix}" ]]; then
+        run "${dir}/swift${tool_executable_suffix}" "${@}"
+      fi
+    done
+  fi
   if [[ "${tool}" == "swift" ]]; then
     # Run the runfiles entry, not its resolved target: the driver picks its
     # mode from the name it was invoked by.
