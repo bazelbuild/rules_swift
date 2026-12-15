@@ -63,6 +63,7 @@ load(
     "SWIFT_FEATURE__STD_GNU2X",
     "SWIFT_FEATURE__SUPPORTS_CONST_GATHER_PROTOCOLS_LIST",
     "SWIFT_FEATURE__SUPPORTS_DEBUG_MODULE_PATH",
+    "SWIFT_FEATURE__SYSTEM_MODULE",
 )
 load(
     "@build_bazel_rules_swift//swift/internal:optimization.bzl",
@@ -86,6 +87,7 @@ load(
 load(
     "@build_bazel_rules_swift//swift/toolchains/config:action_config.bzl",
     "ActionConfigInfo",
+    "ConfigResultInfo",
     "add_arg",
 )
 load(
@@ -644,6 +646,30 @@ def _all_action_configs(
                 add_arg("-Xfrontend", "-disable-readonly-static-objects"),
             ],
             features = ["asan"],
+        ),
+    )
+
+    # Strip configuration prefixes (`bazel-out/<cfg>/bin` ->
+    # `bazel-out/cfg/bin`) for system modules (Apple SDK `.swiftmodule` and
+    # `.pcm` actions) so canonical explicit modules share identical remote
+    # cache keys even when top-level consumer flags cause Bazel's baseline-diff
+    # `ST-<hash>` directory suffix to vary. First-party C and Objective-C
+    # modules aren't path-mapped because their generated `.modulemap` files and
+    # `CcCompilationContext` include paths embed unmapped output roots.
+    action_configs.append(
+        ActionConfigInfo(
+            actions = [
+                SWIFT_ACTION_COMPILE_MODULE_INTERFACE,
+                SWIFT_ACTION_PRECOMPILE_C_MODULE,
+            ],
+            configurators = [
+                lambda _prereq, _args: ConfigResultInfo(
+                    execution_requirements = {
+                        "supports-path-mapping": "1",
+                    },
+                ),
+            ],
+            features = [SWIFT_FEATURE__SYSTEM_MODULE],
         ),
     )
 
