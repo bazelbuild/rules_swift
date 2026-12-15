@@ -23,6 +23,12 @@ load(
 
 visibility("private")
 
+fastbuild_actions_created_test = make_actions_created_test_rule(
+    config_settings = {
+        "//command_line_option:compilation_mode": "fastbuild",
+    },
+)
+
 opt_actions_create_test = make_actions_created_test_rule(
     config_settings = {
         "//command_line_option:compilation_mode": "opt",
@@ -58,7 +64,7 @@ def tree_artifact_test_suite(name, tags = []):
 
     # Verify that a target with a tree artifact and WMO enabled registers
     # parallel compilation actions (fallback behavior for tree artifacts).
-    actions_created_test(
+    fastbuild_actions_created_test(
         name = "{}_tree_artifact_wmo".format(name),
         mnemonics = ["SwiftCompileModule", "SwiftCompileCodegen", "-SwiftCompile"],
         tags = all_tags,

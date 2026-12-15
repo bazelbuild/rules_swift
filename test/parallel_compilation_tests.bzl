@@ -32,10 +32,19 @@ load(
 )
 load(
     "@build_bazel_rules_swift//test/rules:provider_test.bzl",
+    "make_provider_test_rule",
     "provider_test",
 )
 
 visibility("private")
+
+_FASTBUILD_CONFIG_SETTINGS = {
+    "//command_line_option:compilation_mode": "fastbuild",
+}
+
+fastbuild_actions_created_test = make_actions_created_test_rule(
+    config_settings = _FASTBUILD_CONFIG_SETTINGS,
+)
 
 opt_actions_create_test = make_actions_created_test_rule(
     config_settings = {
@@ -183,6 +192,10 @@ def _make_parallel_action_test_rule(config_settings = {}):
 
 parallel_action_test = _make_parallel_action_test_rule()
 
+fastbuild_parallel_action_test = _make_parallel_action_test_rule(
+    config_settings = _FASTBUILD_CONFIG_SETTINGS,
+)
+
 opt_parallel_action_test = _make_parallel_action_test_rule(
     config_settings = {
         "//command_line_option:compilation_mode": "opt",
@@ -282,14 +295,26 @@ def _codegen_batching_test_impl(ctx):
 
     return analysistest.end(env)
 
-codegen_batching_test = analysistest.make(
-    _codegen_batching_test_impl,
-    attrs = {
-        "expected_codegen_batches": attr.int(mandatory = True),
-        "expected_batch_object_counts": attr.int_list(),
-        "expect_indexed_macro_expansion_dirs": attr.bool(default = False),
-        "expect_layering_check_only_on_first_batch": attr.bool(default = False),
-    },
+def _make_codegen_batching_test_rule(config_settings = {}):
+    return analysistest.make(
+        _codegen_batching_test_impl,
+        attrs = {
+            "expected_codegen_batches": attr.int(mandatory = True),
+            "expected_batch_object_counts": attr.int_list(),
+            "expect_indexed_macro_expansion_dirs": attr.bool(default = False),
+            "expect_layering_check_only_on_first_batch": attr.bool(default = False),
+        },
+        config_settings = config_settings,
+    )
+
+codegen_batching_test = _make_codegen_batching_test_rule()
+
+fastbuild_codegen_batching_test = _make_codegen_batching_test_rule(
+    config_settings = _FASTBUILD_CONFIG_SETTINGS,
+)
+
+fastbuild_provider_test = make_provider_test_rule(
+    config_settings = _FASTBUILD_CONFIG_SETTINGS,
 )
 
 def parallel_compilation_test_suite(name, tags = []):
@@ -310,7 +335,7 @@ def parallel_compilation_test_suite(name, tags = []):
     )
 
     # Non-optimized, with-WMO can be compiled in parallel.
-    actions_created_test(
+    fastbuild_actions_created_test(
         name = "{}_no_opt_with_wmo".format(name),
         mnemonics = ["SwiftCompileModule", "SwiftCompileCodegen", "-SwiftCompile"],
         tags = all_tags,
@@ -386,7 +411,7 @@ def parallel_compilation_test_suite(name, tags = []):
 
     # Make sure that when we look for optimizer flags, we don't treat `-Onone`
     # as being optimized.
-    actions_created_test(
+    fastbuild_actions_created_test(
         name = "{}_onone_with_wmo".format(name),
         mnemonics = ["SwiftCompileModule", "SwiftCompileCodegen", "-SwiftCompile"],
         tags = all_tags,
@@ -447,7 +472,7 @@ def parallel_compilation_test_suite(name, tags = []):
     # Verify that `-Xwrapped-swift=-macro-expansion-dir=` is only passed to
     # SwiftCompileCodegen (not SwiftCompileModule) in fastbuild/dbg, and omitted
     # in `-c opt`.
-    parallel_action_test(
+    fastbuild_parallel_action_test(
         name = "{}_macro_expansion_dir_on_codegen".format(name),
         expected_arg_substrings = [
             "-Xwrapped-swift=-macro-expansion-dir=",
@@ -669,7 +694,7 @@ def parallel_compilation_test_suite(name, tags = []):
         target_under_test = "@build_bazel_rules_swift//test/fixtures/parallel_compilation:const_values",
     )
 
-    parallel_action_test(
+    fastbuild_parallel_action_test(
         name = "{}_const_values_wmo_on_codegen".format(name),
         expected_arg_substrings = [
             "const_values_wmo_driver_flag_const_extract_protocols.json",
@@ -697,7 +722,7 @@ def parallel_compilation_test_suite(name, tags = []):
 
     # Verify codegen batching when len(srcs) > codegen_batch_size (9 > 8) and
     # per-batch layering check placement.
-    codegen_batching_test(
+    fastbuild_codegen_batching_test(
         name = "{}_multi_batch_codegen".format(name),
         expect_indexed_macro_expansion_dirs = True,
         expected_batch_object_counts = [8, 1],
@@ -716,7 +741,7 @@ def parallel_compilation_test_suite(name, tags = []):
     )
 
     # Verify supplemental output groups produced by parallel compilation.
-    provider_test(
+    fastbuild_provider_test(
         name = "{}_macro_expansions_output_group".format(name),
         expected_files = ["no_opt_no_wmo.macro-expansions"],
         field = "macro_expansions",
@@ -725,7 +750,7 @@ def parallel_compilation_test_suite(name, tags = []):
         target_under_test = "@build_bazel_rules_swift//test/fixtures/parallel_compilation:no_opt_no_wmo",
     )
 
-    provider_test(
+    fastbuild_provider_test(
         name = "{}_multi_batch_macro_expansions_output_group".format(name),
         expected_files = [
             "multi_batch-1.macro-expansions",
