@@ -9,6 +9,8 @@ x_defaults:
       - "//..."
     test_targets:
       - "//..."
+      # Run the LLDB test on GitHub Actions, where the macOS image enables debugger authorization.
+      - "-//test/hermetic_pcm:lldb_explicit_modules_test"
   linux_common: &linux_common
     platform: ubuntu2204
     build_targets:
@@ -166,4 +168,4 @@ tasks:
       - "bazel run //doc:gazelle"
       - "git diff --exit-code || { echo '::error::Gazelle-generated BUILD files are out of date. Run: bazel run //doc:gazelle'; exit 1; }"
 
-buildifier: 10.0.1
+buildifier: latest

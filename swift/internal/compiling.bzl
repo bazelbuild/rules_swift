@@ -160,23 +160,28 @@ def _explicit_swift_module_map_info(
     ):
         module_contexts = transitive_modules
         filename = "{}.swift-explicit-module-map.json".format(target_name)
-    elif is_feature_enabled(
-        feature_configuration = feature_configuration,
-        feature_name = SWIFT_FEATURE_USE_C_MODULES,
-    ):
-        # Keep non-system Swift deps on search paths, but include system
-        # modules to make sure everything loads them with the same behavior
-        module_contexts = [
-            module
-            for module in transitive_modules
-            if module.is_system
-        ]
+    else:
+        use_c_modules = is_feature_enabled(
+            feature_configuration = feature_configuration,
+            feature_name = SWIFT_FEATURE_USE_C_MODULES,
+        )
+
+        module_contexts = []
+        for module in transitive_modules:
+            if module.is_system:
+                if use_c_modules:
+                    module_contexts.append(module)
+            elif module.is_framework and module.swift:
+                module_contexts.append(create_swift_module_context(
+                    name = module.name,
+                    is_framework = True,
+                    swift = module.swift,
+                ))
+
         if not module_contexts:
             return struct(file = None, inputs = [])
 
         filename = "{}.swift-system-explicit-module-map.json".format(target_name)
-    else:
-        return struct(file = None, inputs = [])
 
     explicit_swift_module_map_file = actions.declare_file(filename)
     write_explicit_swift_module_map_file(
@@ -375,15 +380,14 @@ def compile_module_interface(
 
     prerequisites = struct(
         additional_inputs = additional_inputs,
-        bin_dir = feature_configuration._bin_dir,
         cc_compilation_context = merged_compilation_context,
         explicit_swift_module_map_file = explicit_swift_module_map_info.file,
         explicit_swift_module_map_inputs = explicit_swift_module_map_info.inputs,
-        genfiles_dir = feature_configuration._genfiles_dir,
         indexstore_directory = indexstore_directory,
         is_swift = True,
         module_name = module_name,
         objc_include_paths_workaround = depset(),
+        output_root_file = swiftmodule_file,
         source_files = [swiftinterface_file],
         swiftmodule_file = swiftmodule_file,
         target_label = feature_configuration._label,
@@ -921,7 +925,6 @@ to use swift_common.compile(include_dev_srch_paths = ...) instead.\
             feature_configuration = feature_configuration,
             feature_name = SWIFT_FEATURE_HEADERS_ALWAYS_ACTION_INPUTS,
         ),
-        bin_dir = feature_configuration._bin_dir,
         cc_compilation_context = merged_compilation_context,
         const_gather_protocols_file = const_gather_protocols_file,
         cc_linking_context = merged_cc_info.linking_context,
@@ -932,7 +935,6 @@ to use swift_common.compile(include_dev_srch_paths = ...) instead.\
         experimental_features = experimental_features,
         explicit_swift_module_map_file = explicit_swift_module_map_info.file,
         explicit_swift_module_map_inputs = explicit_swift_module_map_info.inputs,
-        genfiles_dir = feature_configuration._genfiles_dir,
         has_package_interface = has_package_interface,
         include_dev_srch_paths = include_dev_srch_paths_value,
         is_swift = True,
@@ -940,6 +942,7 @@ to use swift_common.compile(include_dev_srch_paths = ...) instead.\
         mixed_module_clang_inputs = incomplete_header_module,
         module_name = module_name,
         original_module_name = original_module_name,
+        output_root_file = compile_outputs.swiftmodule_file,
         package_name = package_name,
         plugins = collections.uniq(used_plugins),
         source_files = swift_srcs,
@@ -951,7 +954,7 @@ to use swift_common.compile(include_dev_srch_paths = ...) instead.\
         werror_warning_groups = werror_warning_groups,
         workspace_name = workspace_name,
         # Merge the compile outputs into the prerequisites.
-        **struct_fields(compile_outputs)
+        **struct_fields(compile_outputs),
     )
 
     if split_derived_file_generation:
@@ -1545,9 +1548,7 @@ def _precompile_clang_module(
         unchecked_include_headers_to_stage = None
 
     prerequisites = struct(
-        bin_dir = feature_configuration._bin_dir,
         cc_compilation_context = compilation_context_for_compilation,
-        genfiles_dir = feature_configuration._genfiles_dir,
         include_dev_srch_paths = False,
         indexstore_directory = indexstore_directory,
         index_unit_output_path = index_unit_output_path,
@@ -1965,13 +1966,8 @@ def _declare_compile_outputs(
         indexstore_directory = actions.declare_directory(
             "{}.indexstore".format(target_name),
         )
-        include_index_unit_paths = is_feature_enabled(
-            feature_configuration = feature_configuration,
-            feature_name = SWIFT_FEATURE_MODULAR_INDEXING,
-        )
     else:
         indexstore_directory = None
-        include_index_unit_paths = False
 
     # Configure localized-string extraction if requested. The compiler emits one
     # `.stringsdata` file per source file into this directory; the file set is
@@ -2042,7 +2038,7 @@ def _declare_compile_outputs(
             split_derived_file_generation = split_derived_file_generation,
             srcs = srcs,
             target_name = target_name,
-            include_index_unit_paths = include_index_unit_paths,
+            include_index_unit_paths = indexstore_directory != None,
         )
         object_files = output_info.object_files
         ast_files = output_info.ast_files
@@ -2269,7 +2265,7 @@ def _write_output_file_map(actions, map_entries, output_map_file, srcs):
     actions.write(
         content = output_map_args,
         output = output_map_file,
-        **_OUTPUT_FILE_MAP_WRITE_KWARGS
+        **_OUTPUT_FILE_MAP_WRITE_KWARGS,
     )
 
 def _declare_multiple_outputs_and_write_output_file_map(

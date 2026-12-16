@@ -81,5 +81,5 @@ def write_explicit_swift_module_map_file(
     actions.write(
         content = json.encode(module_descriptions.values()),
         output = explicit_swift_module_map_file,
-        **_EXPLICIT_MODULE_MAP_WRITE_KWARGS
+        **_EXPLICIT_MODULE_MAP_WRITE_KWARGS,
     )

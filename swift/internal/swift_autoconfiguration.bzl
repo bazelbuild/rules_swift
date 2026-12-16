@@ -97,7 +97,7 @@ def _write_swift_version(repository_ctx, swiftc_path):
     Returns:
         The written file containing the version info
     """
-    result = repository_ctx.execute([swiftc_path, "-version"])
+    result = repository_ctx.execute([swiftc_path, "-frontend", "-version"])
     contents = "unknown"
     parsed = "0.0"
     if result.return_code == 0:
@@ -196,9 +196,9 @@ def _resolve_toolchain_root(repository_ctx, swiftc_path):
     Swiftly installs a symlink that is changed based on the active toolchain.
     This resolves that symlink to the actual toolchain directory.
     """
-    result = repository_ctx.execute([swiftc_path, "-print-target-info"])
+    result = repository_ctx.execute([swiftc_path, "-frontend", "-print-target-info"])
     if result.return_code != 0:
-        fail("Failed to run '{} -print-target-info': {}".format(
+        fail("Failed to run '{} -frontend -print-target-info': {}".format(
             swiftc_path,
             result.stderr,
         ))

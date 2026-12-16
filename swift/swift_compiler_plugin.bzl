@@ -205,7 +205,7 @@ def _swift_compiler_plugin_impl(ctx):
             ),
         ),
         OutputGroupInfo(
-            **supplemental_compilation_output_groups(supplemental_outputs)
+            **supplemental_compilation_output_groups(supplemental_outputs),
         ),
         coverage_common.instrumented_files_info(
             ctx,

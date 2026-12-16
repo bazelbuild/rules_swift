@@ -115,7 +115,10 @@ def _standalone_toolchain_impl(repository_ctx):
         },
     )
     if hasattr(repository_ctx, "repo_metadata"):
-        return repository_ctx.repo_metadata(reproducible = True)
+        # A `.pkg` is extracted with tools of the host, and a download without
+        # a checksum can change, so neither is reproducible.
+        reproducible = not filename.endswith(".pkg") and bool(repository_ctx.attr.sha256)
+        return repository_ctx.repo_metadata(reproducible = reproducible)
     return None
 
 standalone_toolchain = repository_rule(

@@ -8,14 +8,14 @@ module(
 )
 
 bazel_dep(name = "abseil-cpp", version = "20250814.1")
-bazel_dep(name = "apple_support", version = "2.9.1")
+bazel_dep(name = "apple_support", version = "2.13.0")
 bazel_dep(name = "bazel_linux_packages", version = "0.4.1")
 bazel_dep(name = "bazel_features", version = "1.54.0")
 bazel_dep(name = "bazel_skylib", version = "1.7.1")
 bazel_dep(name = "nlohmann_json", version = "3.12.0.bcr.1")
 bazel_dep(name = "platforms", version = "0.0.11")
-bazel_dep(name = "protobuf", version = "34.0.bcr.1")
-bazel_dep(name = "rules_cc", version = "0.2.14")
+bazel_dep(name = "protobuf", version = "33.4")
+bazel_dep(name = "rules_cc", version = "0.2.28")
 bazel_dep(name = "rules_shell", version = "0.3.0")
 bazel_dep(name = "swift_argument_parser", version = "1.7.0")
 
@@ -291,6 +291,7 @@ register_toolchains("//swift/toolchains:all")
 # Dev dependencies
 bazel_dep(name = "bazel_skylib_gazelle_plugin", version = "1.5.0", dev_dependency = True)
 bazel_dep(name = "gazelle", version = "0.46.0", dev_dependency = True)
+bazel_dep(name = "googletest", version = "1.17.0.bcr.2", dev_dependency = True)
 bazel_dep(name = "platforms_contrib", version = "0.2.3", dev_dependency = True)
 bazel_dep(name = "rules_go", version = "0.59.0", dev_dependency = True)  # TODO: Remove when transitives update past this version
 bazel_dep(name = "rules_multirun", version = "0.14.0", dev_dependency = True)
@@ -321,19 +322,20 @@ single_version_override(
 )
 
 # Android dev dependencies
-bazel_dep(name = "hermetic_android_toolchains", version = "0.4.0", dev_dependency = True)
-bazel_dep(name = "rules_android", version = "0.8.0", dev_dependency = True)
+bazel_dep(name = "hermetic_android_toolchains", version = "0.6.0", dev_dependency = True)
+bazel_dep(name = "rules_android", version = "0.8.2", dev_dependency = True)
 bazel_dep(name = "rules_android_ndk", version = "0.1.5", dev_dependency = True)
 bazel_dep(name = "rules_java", version = "9.3.0", dev_dependency = True)
 bazel_dep(name = "rules_jvm_external", version = "7.1", dev_dependency = True)
 bazel_dep(name = "rules_kotlin", version = "2.2.2", dev_dependency = True)
 
-# TODO: Remove once a release includes https://github.com/bazel-contrib/rules_jvm_external/pull/1620.
+# TODO: Remove once a release includes the rules_java 10 fix:
+# https://github.com/bazel-contrib/rules_jvm_external/pull/1666
 archive_override(
     module_name = "rules_jvm_external",
-    integrity = "sha256-xLO0uCpzSupyXT3DmAKQNvLEKIg2OzTl0yyIkSwjDC0=",
-    strip_prefix = "rules_jvm_external-e98a2bcebf3038243243941f458fefe940e980fb",
-    urls = ["https://github.com/bazel-contrib/rules_jvm_external/archive/e98a2bcebf3038243243941f458fefe940e980fb.tar.gz"],
+    integrity = "sha256-csIvwI2Jd6uhmcFXv+6887e7qme/UheP8bfi1/JehJU=",
+    strip_prefix = "rules_jvm_external-7008224db92bc9c18f762706f65e128857de2a34",
+    urls = ["https://github.com/bazel-contrib/rules_jvm_external/archive/7008224db92bc9c18f762706f65e128857de2a34.tar.gz"],
 )
 
 swift.android_sdk()

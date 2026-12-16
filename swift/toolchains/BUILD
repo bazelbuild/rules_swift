@@ -87,7 +87,7 @@ xcode_swift_toolchain(
     toolchain(
         name = "xcode-sdk-toolchain-" + arch,
         exec_compatible_with = [
-            "@platforms//os:macos",
+            "@platforms//os:osx",
         ],
         target_compatible_with = constraints,
         toolchain = ":xcode-sdk-toolchain",
@@ -101,7 +101,7 @@ xcode_swift_toolchain(
     toolchain(
         name = "xcode-toolchain-" + arch,
         exec_compatible_with = [
-            "@platforms//os:macos",
+            "@platforms//os:osx",
         ],
         target_compatible_with = constraints,
         toolchain = ":xcode-toolchain",
@@ -166,8 +166,9 @@ bzl_library(
         "@bazel_skylib//lib:dicts",
         "@bazel_skylib//lib:paths",
         "@bazel_skylib//rules:common_settings",
-        "@rules_cc//cc:find_cc_toolchain_bzl",
-        "@rules_cc//cc/common",
+        "@rules_cc//cc:find_cc_toolchain",
+        "@rules_cc//cc/common:cc_common",
+        "@rules_cc//cc/common:cc_info",
     ],
 )
 
@@ -202,7 +203,8 @@ bzl_library(
         "@bazel_skylib//lib:dicts",
         "@bazel_skylib//lib:paths",
         "@bazel_skylib//rules:common_settings",
-        "@rules_cc//cc:find_cc_toolchain_bzl",
-        "@rules_cc//cc/common",
+        "@rules_cc//cc:find_cc_toolchain",
+        "@rules_cc//cc/common:cc_common",
+        "@rules_cc//cc/common:cc_info",
     ],
 )

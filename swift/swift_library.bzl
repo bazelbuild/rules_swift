@@ -287,7 +287,7 @@ def _swift_library_impl(ctx):
         ),
         compile_result.swift_info,
         OutputGroupInfo(
-            **supplemental_compilation_output_groups(supplemental_outputs)
+            **supplemental_compilation_output_groups(supplemental_outputs),
         ),
     ]
 

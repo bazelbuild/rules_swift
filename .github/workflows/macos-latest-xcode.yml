@@ -32,17 +32,29 @@ jobs:
           xcodebuild -version
 
       - name: Test
+        env:
+          BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
         run: |
           set -euo pipefail
 
           developer_dir=$(xcode-select -p)
+          buildbuddy_flags=(
+            --remote_cache=grpcs://app.buildbuddy.io
+            --build_metadata=VISIBILITY=PUBLIC
+          )
+          if [[ -n "$BUILDBUDDY_API_KEY" ]]; then
+            buildbuddy_flags+=(
+              --bes_backend=grpcs://remote.buildbuddy.io
+              --bes_results_url=https://app.buildbuddy.io/invocation/
+              "--bes_header=x-buildbuddy-api-key=$BUILDBUDDY_API_KEY"
+              "--remote_header=x-buildbuddy-api-key=$BUILDBUDDY_API_KEY"
+            )
+          fi
 
           # Opt tests into this job with the latest-xcode tag.
           DEVELOPER_DIR="$developer_dir" bazel test \
-            --bes_backend=grpcs://remote.buildbuddy.io \
-            --bes_results_url=https://app.buildbuddy.io/invocation/ \
+            "${buildbuddy_flags[@]}" \
             --execution_log_compact_file=execution_log.binpb.zst \
-            --remote_cache=grpcs://app.buildbuddy.io \
             --remote_cache_compression \
             --test_output=errors \
             --build_tests_only \

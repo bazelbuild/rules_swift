@@ -569,7 +569,7 @@ def _swift_test_impl(ctx):
             ),
         ),
         OutputGroupInfo(
-            **supplemental_compilation_output_groups(*all_supplemental_outputs)
+            **supplemental_compilation_output_groups(*all_supplemental_outputs),
         ),
         coverage_common.instrumented_files_info(
             ctx,

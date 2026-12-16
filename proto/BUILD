@@ -13,7 +13,8 @@ bzl_library(
         "//swift/internal:output_groups",
         "//swift/internal:utils",
         "@bazel_skylib//lib:paths",
-        "@rules_cc//cc/common",
+        "@rules_cc//cc/common:cc_common",
+        "@rules_cc//cc/common:cc_info",
     ],
 )
 

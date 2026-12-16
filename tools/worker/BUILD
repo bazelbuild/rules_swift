@@ -5,6 +5,22 @@ load("//test:transitions.bzl", "transition_test")
 
 licenses(["notice"])
 
+cc_test(
+    name = "swift_runner_test",
+    size = "small",
+    srcs = ["swift_runner_test.cc"],
+    copts = selects.with_or({
+        ("//tools:clang-cl", "//tools:msvc"): ["/std:c++17"],
+        "//conditions:default": ["-std=c++17"],
+    }),
+    deps = [
+        ":hermetic_symlink",
+        ":swift_runner",
+        "//tools/common:xcode_symlink_test_fixture",
+        "@googletest//:gtest_main",
+    ],
+)
+
 cc_library(
     name = "compile_with_worker",
     srcs = [
@@ -25,7 +41,6 @@ cc_library(
         ":swift_runner",
         ":worker_protocol",
         "//tools/common:file_system",
-        "//tools/common:temp_file",
         "@nlohmann_json//:json",
     ],
 )
@@ -83,10 +98,12 @@ cc_library(
     name = "swift_runner",
     srcs = [
         "output_file_map.cc",
-        "output_file_map.h",
         "swift_runner.cc",
     ],
-    hdrs = ["swift_runner.h"],
+    hdrs = [
+        "output_file_map.h",
+        "swift_runner.h",
+    ],
     copts = selects.with_or({
         ("//tools:clang-cl", "//tools:msvc"): [
             "/std:c++17",

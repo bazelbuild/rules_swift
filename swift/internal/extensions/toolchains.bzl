@@ -101,7 +101,7 @@ def _exec_compatible_with_for_platform(platform):
     # This assumption is baked into the API so we have to go along with it
     if platform == "xcode":
         return [
-            "@platforms//os:macos",
+            "@platforms//os:osx",
         ]
     return [
         "@platforms//os:linux",

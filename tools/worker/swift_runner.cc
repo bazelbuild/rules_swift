@@ -19,6 +19,7 @@
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <nlohmann/json.hpp>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -503,7 +504,28 @@ SwiftRunner::SwiftRunner(const std::vector<std::string>& args,
       file_prefix_pwd_is_dot_(false),
       hermetic_pcm_(false),
       verbose_(false) {
-  EnsureDeveloperDirSymlinkFromEnv();
+  // Canonicalize `DEVELOPER_DIR` and `SDKROOT` in the subprocess environment to
+  // match the symlink-resolved placeholder substitutions, while preserving the
+  // original `DEVELOPER_DIR` spelling so `-file-prefix-map` and
+  // `-debug-prefix-map` can remap both forms if they differ.
+  if (auto it = job_env_.find("DEVELOPER_DIR");
+      it != job_env_.end() && !it->second.empty()) {
+    original_developer_dir_ = it->second;
+    std::string canonical_developer_dir = "__BAZEL_XCODE_DEVELOPER_DIR__";
+    if (bazel_placeholder_substitutions_.Apply(canonical_developer_dir)) {
+      it->second = std::move(canonical_developer_dir);
+    }
+    if (!EnsureDeveloperDirSymlink(it->second)) {
+      std::exit(EXIT_FAILURE);
+    }
+  }
+  if (auto it = job_env_.find("SDKROOT");
+      it != job_env_.end() && !it->second.empty()) {
+    std::string canonical_sdk_root = "__BAZEL_XCODE_SDKROOT__";
+    if (bazel_placeholder_substitutions_.Apply(canonical_sdk_root)) {
+      it->second = std::move(canonical_sdk_root);
+    }
+  }
   ProcessArguments(args);
 }
 
@@ -560,8 +582,9 @@ int SwiftRunner::Run(std::ostream* stderr_stream, bool stdout_to_stderr) {
       return EXIT_FAILURE;
     }
 
-    OutputFileMap output_file_map;
-    output_file_map.ReadFromPath(output_file_map_path_);
+    std::ifstream output_file_map_stream(output_file_map_path_);
+    nlohmann::json output_file_map;
+    output_file_map_stream >> output_file_map;
 
     std::vector<std::string> ii_args;
     ii_args.push_back(index_import_path_);
@@ -571,13 +594,11 @@ int SwiftRunner::Run(std::ostream* stderr_stream, bool stdout_to_stderr) {
       ii_args.push_back(std::filesystem::current_path().string() + "=.");
     }
 
-    for (const auto& [output_path, incremental_path] :
-         output_file_map.incremental_outputs()) {
-      // Need the actual output paths of the compiler - not bazel
-      auto file_type = output_path.substr(output_path.find_last_of(".") + 1);
-      if (file_type == "o") {
+    for (const auto& outputs : output_file_map) {
+      if (auto path = outputs.find("index-unit-output-path");
+          path != outputs.end()) {
         ii_args.push_back("-import-output-file");
-        ii_args.push_back(output_path);
+        ii_args.push_back(path->get<std::string>());
       }
     }
 
@@ -612,26 +633,17 @@ bool SwiftRunner::ProcessPossibleResponseFile(
                                         : arg_from_file);
   }
 
-  auto parsed_args = ParseArguments(args);
-  if (force_response_file_) {
-    for (auto it = parsed_args.begin(); it != parsed_args.end(); ++it) {
-      ProcessArgument(it, *it, consumer);
-    }
-    return true;
-  }
-
-  // Otherwise, open the file and process the arguments.
+  ParseArguments(args);
   bool changed = false;
-  for (auto it = parsed_args.begin(); it != parsed_args.end(); ++it) {
+  for (auto it = args.cbegin(); it != args.cend(); ++it) {
     changed |= ProcessArgument(it, *it, consumer);
   }
 
-  return changed;
+  return force_response_file_ || changed;
 }
 
-template <typename Iterator>
 bool SwiftRunner::ProcessArgument(
-    Iterator& itr, const std::string& arg,
+    std::vector<std::string>::const_iterator& itr, const std::string& arg,
     std::function<void(const std::string&)> consumer) {
   // Response files are expanded and their contents processed recursively.
   if (arg[0] == '@') {
@@ -768,19 +780,9 @@ bool SwiftRunner::ProcessArgument(
   return changed;
 }
 
-template <typename Iterator>
-std::vector<std::string> SwiftRunner::ParseArguments(Iterator itr) {
-  // Reads every argument into a vector (so the stream backing a response file
-  // is only read once) while recording the state that `ProcessArgument` and
-  // `Run` rely on. Crucially, this also collects the state that is consulted
-  // while *rewriting* other arguments (the global index store path and whether
-  // this is a `-dump-ast` invocation), so that those decisions are independent
-  // of the order in which the arguments appear.
-  std::vector<std::string> out_args;
-  for (auto it = itr.begin(); it != itr.end(); ++it) {
-    std::string arg = *it;
-    out_args.push_back(arg);
-
+void SwiftRunner::ParseArguments(const std::vector<std::string>& args) {
+  for (auto it = args.begin(); it != args.end(); ++it) {
+    const std::string& arg = *it;
     absl::string_view value = arg;
     if (absl::ConsumePrefix(&value, "-Xwrapped-swift=")) {
       if (absl::ConsumePrefix(&value, "-global-index-store-import-path=")) {
@@ -806,7 +808,6 @@ std::vector<std::string> SwiftRunner::ParseArguments(Iterator itr) {
     } else if (arg == "-output-file-map") {
       ++it;
       output_file_map_path_ = *it;
-      out_args.push_back(*it);
     } else if (arg == "-dump-ast") {
       is_dump_ast_ = true;
     } else if (arg == "-verify") {
@@ -814,27 +815,49 @@ std::vector<std::string> SwiftRunner::ParseArguments(Iterator itr) {
     } else if (arg == "-emit-module-path") {
       ++it;
       emit_module_path_ = *it;
-      out_args.push_back(*it);
     } else if (arg == "-module-name") {
       ++it;
       module_name_ = *it;
-      out_args.push_back(*it);
     } else if (arg == "-module-alias") {
       ++it;
       std::pair<std::string, std::string> source_and_alias =
           absl::StrSplit(*it, absl::MaxSplits('=', 1));
       alias_to_source_mapping_[source_and_alias.second] =
           source_and_alias.first;
-      out_args.push_back(*it);
     } else if (arg == "-target") {
       ++it;
       target_triple_ = *it;
-      out_args.push_back(*it);
     } else if (arg == "-v") {
       verbose_ = true;
     }
   }
-  return out_args;
+}
+
+void SwiftRunner::AddOriginalDeveloperDirPrefixMaps() {
+  auto developer_dir = job_env_.find("DEVELOPER_DIR");
+  if (developer_dir == job_env_.end() || original_developer_dir_.empty() ||
+      original_developer_dir_ == developer_dir->second) {
+    return;
+  }
+
+  const std::string canonical_map =
+      developer_dir->second + "=/PLACEHOLDER_DEVELOPER_DIR";
+  const std::string original_map =
+      original_developer_dir_ + "=/PLACEHOLDER_DEVELOPER_DIR";
+  std::vector<std::string> rewritten_args;
+  rewritten_args.reserve(args_.size() + 2);
+  for (size_t i = 0; i < args_.size(); ++i) {
+    const std::string& arg = args_[i];
+    rewritten_args.push_back(arg);
+    if ((arg == "-file-prefix-map" || arg == "-debug-prefix-map" ||
+         arg == "-coverage-prefix-map") &&
+        i + 1 < args_.size() && args_[i + 1] == canonical_map) {
+      rewritten_args.push_back(args_[++i]);
+      rewritten_args.push_back(arg);
+      rewritten_args.push_back(original_map);
+    }
+  }
+  args_ = std::move(rewritten_args);
 }
 
 void SwiftRunner::ProcessArguments(const std::vector<std::string>& args) {
@@ -844,17 +867,21 @@ void SwiftRunner::ProcessArguments(const std::vector<std::string>& args) {
   tool_args_.push_back("/usr/bin/xcrun");
 #endif
 
-  // The tool is assumed to be the first argument. Push it directly.
-  auto parsed_args = ParseArguments(args);
+  ParseArguments(args);
 
-  auto it = parsed_args.begin();
+  // The tool is assumed to be the first argument. Push it directly.
+  auto it = args.begin();
   tool_args_.push_back(*it++);
 
-  while (it != parsed_args.end()) {
+  while (it != args.end()) {
     ProcessArgument(it, *it,
                     [&](const std::string& arg) { args_.push_back(arg); });
     ++it;
   }
+
+#if __APPLE__
+  AddOriginalDeveloperDirPrefixMaps();
+#endif
 
   if (!module_or_interface_path_.empty()) {
     ExtractFlagsFromInterfaceFile(

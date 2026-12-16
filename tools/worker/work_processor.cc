@@ -28,7 +28,6 @@
 #include <string>
 
 #include "tools/common/file_system.h"
-#include "tools/common/temp_file.h"
 #include "tools/worker/output_file_map.h"
 #include "tools/worker/swift_runner.h"
 #include "tools/worker/worker_protocol.h"
@@ -130,17 +129,6 @@ WorkProcessor::WorkProcessor(const std::vector<std::string>& args,
 void WorkProcessor::ProcessWorkRequest(
     const bazel_rules_swift::worker_protocol::WorkRequest& request,
     bazel_rules_swift::worker_protocol::WorkResponse& response) {
-  std::vector<std::string> processed_args(universal_args_);
-
-  // Bazel's worker spawning strategy reads the arguments from the params file
-  // and inserts them into the proto. This means that if we just try to pass
-  // them verbatim to swiftc, we might end up with a command line that's too
-  // long. Rather than try to figure out these limits (which is very
-  // OS-specific and easy to get wrong), we unconditionally write the processed
-  // arguments out to a params file.
-  auto params_file = TempFile::Create("swiftc_params.XXXXXX");
-  std::ofstream params_file_stream(params_file->GetPath());
-
   OutputFileMap output_file_map;
   std::string output_file_map_path;
   std::map<std::string, std::string> module_outputs;
@@ -204,6 +192,11 @@ void WorkProcessor::ProcessWorkRequest(
     }
   }
 
+  std::vector<std::string> processed_args;
+  processed_args.reserve(universal_args_.size() + request.arguments.size() + 2);
+  processed_args.insert(processed_args.end(), universal_args_.begin(),
+                        universal_args_.end());
+
   // We rewrite the output paths so swiftc writes module files directly into the
   // incremental storage area. This keeps them consistent with the dependency
   // records even if the request fails before we copy the outputs back.
@@ -213,23 +206,20 @@ void WorkProcessor::ProcessWorkRequest(
       continue;
     }
     if (is_incremental && prev_arg == "-output-file-map") {
-      params_file_stream << incremental_file_map_path << '\n';
+      processed_args.push_back(incremental_file_map_path);
     } else if (is_incremental && module_output_flags.count(prev_arg)) {
-      params_file_stream << output_file_map.AddOutput(arg) << '\n';
+      processed_args.push_back(output_file_map.AddOutput(arg));
     } else {
-      params_file_stream << arg << '\n';
+      processed_args.push_back(arg);
     }
     prev_arg = arg;
   }
   if (is_incremental) {
-    params_file_stream << "-incremental\n";
+    processed_args.push_back("-incremental");
     if (enable_incremental_file_hashing) {
-      params_file_stream << "-enable-incremental-file-hashing\n";
+      processed_args.push_back("-enable-incremental-file-hashing");
     }
   }
-
-  processed_args.push_back("@" + params_file->GetPath());
-  params_file_stream.close();
 
   std::ostringstream stderr_stream;
   std::filesystem::path incremental_inputs_path;
