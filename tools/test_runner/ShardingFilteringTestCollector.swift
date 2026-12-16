@@ -52,12 +52,15 @@ package struct ShardingFilteringTestCollector<Test: Testable> {
     shardCount != 0 || filter != nil
   }
 
-  /// Creates a new test collector.
+  /// Creates the empty `TEST_SHARD_STATUS_FILE` required by Bazel to advertise sharding support, if
+  /// that environment variable is set.
   ///
-  /// - Parameter environment: The environment dictionary to read sharding and filtering variables
-  ///   from. Defaults to the current process's environment.
-  /// - Throws: If the environment variables indicating sharding and/or filtering are invalid.
-  package init(environment: [String: String] = ProcessInfo.processInfo.environment) throws {
+  /// - Parameter environment: The environment dictionary to read `TEST_SHARD_STATUS_FILE` from.
+  ///   Defaults to the current process's environment.
+  /// - Throws: If `TEST_SHARD_STATUS_FILE` is set but the file could not be created.
+  package static func createShardStatusFile(
+    environment: [String: String] = ProcessInfo.processInfo.environment
+  ) throws {
     // Bazel requires us to write out an empty file at this path to tell it that we support
     // sharding.
     if let statusPath = environment["TEST_SHARD_STATUS_FILE"] {
@@ -66,6 +69,15 @@ package struct ShardingFilteringTestCollector<Test: Testable> {
         throw Error(message: "Could not create TEST_SHARD_STATUS_FILE (\(statusPath))")
       }
     }
+  }
+
+  /// Creates a new test collector.
+  ///
+  /// - Parameter environment: The environment dictionary to read sharding and filtering variables
+  ///   from. Defaults to the current process's environment.
+  /// - Throws: If the environment variables indicating sharding and/or filtering are invalid.
+  package init(environment: [String: String] = ProcessInfo.processInfo.environment) throws {
+    try Self.createShardStatusFile(environment: environment)
 
     self.shardCount = environment["TEST_TOTAL_SHARDS"].flatMap { Int($0, radix: 10) } ?? 0
     self.shardIndex = environment["TEST_SHARD_INDEX"].flatMap { Int($0, radix: 10) } ?? 0

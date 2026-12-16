@@ -235,6 +235,24 @@ struct TestRunnerTests {
     }
   }
 
+  @Test func `ShardingFilteringTestCollector.createShardStatusFile creates status file when set`()
+    throws
+  {
+    // No-op when `TEST_SHARD_STATUS_FILE` is absent.
+    try ShardingFilteringTestCollector<DummyTestItem>.createShardStatusFile(environment: [:])
+
+    let statusFileURL = FileManager.default.temporaryDirectory.appendingPathComponent(
+      UUID().uuidString
+    )
+    defer { try? FileManager.default.removeItem(at: statusFileURL) }
+
+    #expect(!FileManager.default.fileExists(atPath: statusFileURL.path))
+    try ShardingFilteringTestCollector<DummyTestItem>.createShardStatusFile(environment: [
+      "TEST_SHARD_STATUS_FILE": statusFileURL.path
+    ])
+    #expect(FileManager.default.fileExists(atPath: statusFileURL.path))
+  }
+
   @Test(
     arguments: [
       // Schema < 6.3: `isKnown` is a required boolean and there is no `isFailure`.
@@ -676,4 +694,22 @@ struct TestRunnerTests {
       #expect(filteredOut.isEmpty)
     }
   #endif
+
+  @Test
+  func `TestRunnerMain skips XCTest and allows zero tests when SWIFT_TESTING_RUN_TAGS_ONLY is set`()
+  {
+    #expect(TestRunnerMain.shouldRunXCTests(environment: [:]) == true)
+    #expect(TestRunnerMain.shouldAllowZeroExecutedTests(environment: [:]) == false)
+
+    #expect(
+      TestRunnerMain.shouldRunXCTests(environment: ["SWIFT_TESTING_RUN_TAGS_ONLY": ""]) == true)
+    #expect(
+      TestRunnerMain.shouldAllowZeroExecutedTests(environment: ["SWIFT_TESTING_RUN_TAGS_ONLY": ""])
+        == false
+    )
+
+    let tagFilteredEnv = ["SWIFT_TESTING_RUN_TAGS_ONLY": "fuzzTest"]
+    #expect(TestRunnerMain.shouldRunXCTests(environment: tagFilteredEnv) == false)
+    #expect(TestRunnerMain.shouldAllowZeroExecutedTests(environment: tagFilteredEnv) == true)
+  }
 }

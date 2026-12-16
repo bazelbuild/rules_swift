@@ -56,7 +56,10 @@ public final class SwiftTestingRunner: Sendable {
   public static func run() async throws {
     guard let entryPoint = SwiftTestingEntryPoint() else {
       // The entry point wasn't found, meaning swift-testing wasn't linked in and there are
-      // no tests to run. This is not an error.
+      // no tests to run. Still create `TEST_SHARD_STATUS_FILE` if requested so sharded XCTest-only
+      // targets do not fail when XCTest execution is skipped (for example, under
+      // `SWIFT_TESTING_RUN_TAGS_ONLY`).
+      try ShardingFilteringTestCollector<Test>.createShardStatusFile()
       return
     }
     try await SwiftTestingRunner(entryPoint: entryPoint).run()
