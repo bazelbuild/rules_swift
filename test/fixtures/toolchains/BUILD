@@ -44,6 +44,40 @@ toolchain(
 )
 
 swift_toolchain(
+    name = "_toolchain_linux_x86_64",
+    arch = "x86_64",
+    os = "linux",
+    parsed_version = "6.3",
+    root = ".",
+    version_file = ".swift_version",
+    visibility = ["//test:__subpackages__"],
+)
+
+toolchain(
+    name = "toolchain_linux_x86_64",
+    toolchain = ":_toolchain_linux_x86_64",
+    toolchain_type = "//toolchains:toolchain_type",
+)
+
+swift_toolchain(
+    name = "_toolchain_linux_x86_64_with_sdkroot",
+    arch = "x86_64",
+    linker_inputs = ["fake_sdk.so"],
+    os = "linux",
+    parsed_version = "6.3",
+    root = ".",
+    sdkroot = "testpath",
+    version_file = ".swift_version",
+    visibility = ["//test:__subpackages__"],
+)
+
+toolchain(
+    name = "toolchain_linux_x86_64_with_sdkroot",
+    toolchain = ":_toolchain_linux_x86_64_with_sdkroot",
+    toolchain_type = "//toolchains:toolchain_type",
+)
+
+swift_toolchain(
     name = "toolchain_with_custom_driver",
     arch = "arm64",
     os = "macos",

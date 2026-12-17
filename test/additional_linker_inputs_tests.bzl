@@ -84,6 +84,12 @@ swift_binary_windows_toolchain_linker_inputs_test = make_action_inputs_test_rule
     },
 )
 
+swift_binary_linux_toolchain_linker_inputs_test = make_action_inputs_test_rule(
+    config_settings = {
+        "//command_line_option:extra_toolchains": ["//test/fixtures/toolchains:toolchain_linux_x86_64_with_sdkroot"],
+    },
+)
+
 def additional_linker_inputs_test_suite(name, tags = []):
     """Test suite for the additional linker inputs passed to link actions.
 
@@ -114,6 +120,16 @@ def additional_linker_inputs_test_suite(name, tags = []):
     swift_binary_windows_toolchain_linker_inputs_test(
         name = "{}_windows_toolchain_linker_inputs".format(name),
         expected_inputs = ["test/fixtures/toolchains/fake_sdk.lib"],
+        mnemonic = "CppLink",
+        tags = all_tags,
+        target_under_test = "//test/fixtures/linking:bin_without_additional_linker_inputs",
+    )
+
+    # A Linux toolchain's `linker_inputs` must reach the link action, so the
+    # files of its SDK are available to the linker.
+    swift_binary_linux_toolchain_linker_inputs_test(
+        name = "{}_linux_toolchain_linker_inputs".format(name),
+        expected_inputs = ["test/fixtures/toolchains/fake_sdk.so"],
         mnemonic = "CppLink",
         tags = all_tags,
         target_under_test = "//test/fixtures/linking:bin_without_additional_linker_inputs",

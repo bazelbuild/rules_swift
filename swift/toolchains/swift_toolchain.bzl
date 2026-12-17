@@ -476,6 +476,19 @@ def _swift_unix_linkopts_cc_info(
         "-static-libgcc",
     ]
 
+    sdk_linker_inputs = []
+    if os == "linux":
+        # Make the toolchain's files, such as those of `sdkroot`, available to
+        # links, as with Windows toolchains.
+        sdk_linker_inputs = ctx.files.linker_inputs
+        if ctx.attr.sdkroot:
+            # Link against the SDK, dynamically or statically, as the Swift
+            # driver does when it links with `-sdk` on Linux. Without it, the
+            # libraries that the runtime links from the system, such as the
+            # `-lcurl` and `-lxml2` that static Foundation needs, are only
+            # found if the C/C++ toolchain has the same sysroot.
+            universal_linkopts.append("--sysroot={}".format(ctx.attr.sdkroot))
+
     dynamic_platform_lib_dir = "{toolchain_root}/lib/swift/{os}".format(
         os = os,
         toolchain_root = toolchain_root,
@@ -553,7 +566,7 @@ def _swift_unix_linkopts_cc_info(
                         owner = toolchain_label,
                         user_link_flags = dynamic_linkopts,
                         libraries = depset(libraries),
-                        additional_inputs = depset(swift_tool_inputs),
+                        additional_inputs = depset(swift_tool_inputs + sdk_linker_inputs),
                     ),
                 ]),
             ),
@@ -568,7 +581,7 @@ def _swift_unix_linkopts_cc_info(
                     cc_common.create_linker_input(
                         owner = toolchain_label,
                         user_link_flags = dynamic_linkopts,
-                        additional_inputs = depset(swift_tool_inputs),
+                        additional_inputs = depset(swift_tool_inputs + sdk_linker_inputs),
                     ),
                 ]),
             ),
@@ -582,7 +595,7 @@ def _swift_unix_linkopts_cc_info(
                     cc_common.create_linker_input(
                         owner = toolchain_label,
                         user_link_flags = static_linkopts,
-                        additional_inputs = depset(static_runtime_files),
+                        additional_inputs = depset(static_runtime_files + sdk_linker_inputs),
                     ),
                 ]),
             ),
@@ -1047,10 +1060,10 @@ requesting or disabling features.
                 allow_files = True,
                 doc = """\
 Files that must be available to link actions, such as the Swift runtime
-libraries of a Swift SDK when `linkopts` is set, or the import libraries of a
-Windows SDK that is not installed on the host. This is used when `os` is
-`android`, `wasi` or `windows`; toolchains for other operating systems ignore
-it.
+libraries of a Swift SDK when `linkopts` is set, the import libraries of a
+Windows SDK that is not installed on the host, or the files of `sdkroot` on
+Linux. This is used when `os` is `android`, `linux`, `wasi` or `windows`;
+toolchains for other operating systems ignore it.
 """,
             ),
             "linkopts": attr.string_list(
