@@ -175,8 +175,7 @@ def _get_full_xcode_version(developer_dir: Path) -> str:
     return "{}.{}".format(".".join(parts), build_version)
 
 
-def _developer_dir_symlink_name(developer_dir: Path) -> str:
-    xcode_version = _get_full_xcode_version(developer_dir)
+def _developer_dir_symlink_name(xcode_version: str) -> str:
     return "__bazel_developer_dir_" + xcode_version.replace(".", "_")
 
 
@@ -695,6 +694,7 @@ def _scan(
     developer_dir: Path,
     sdk: str,
     modules: set[str],
+    swiftc: list[str],
     sdk_path: Path,
     target: str,
     framework_search_paths: list[Path],
@@ -709,8 +709,7 @@ def _scan(
         )
         cmd = (
             [
-                "/usr/bin/xcrun",
-                "swiftc",
+                *swiftc,
                 "-scan-dependencies",
                 str(stub),
                 "-sdk",
@@ -784,9 +783,11 @@ def _discover_all_modules(
     developer_dir_symlink_name: str,
     sdk: str,
     excluded_modules: set[str],
+    sdk_path: Path | None,
+    swiftc: list[str],
 ) -> tuple[str, set[str]]:
     platform_developer_path = developer_dir / f"Platforms/{sdk}.platform/Developer"
-    sdk_path = _resolve_sdk_path(developer_dir=developer_dir, sdk=sdk)
+    sdk_path = sdk_path or _resolve_sdk_path(developer_dir=developer_dir, sdk=sdk)
     framework_search_paths = [
         platform_developer_path / "Library/Frameworks",
         sdk_path / "Developer/Library/Frameworks",
@@ -853,6 +854,7 @@ def _discover_all_modules(
                 developer_dir=developer_dir,
                 sdk=sdk,
                 modules=modules,
+                swiftc=swiftc,
                 sdk_path=sdk_path,
                 target=target_format.format(ver=deployment_target),
                 framework_search_paths=framework_search_paths,
@@ -942,6 +944,12 @@ def _main() -> None:
         ),
     )
     parser.add_argument(
+        "--xcode-version", help="Full Xcode version, e.g. 26.4.0.17E192."
+    )
+    parser.add_argument("--sdk-path", action="append", default=[], metavar="SDK=PATH")
+    parser.add_argument("--swiftc", help="Swift compiler executable.")
+    parser.add_argument("--swiftc-arg", action="append", default=[], metavar="ARG")
+    parser.add_argument(
         "--module-names",
         type=Path,
         default=None,
@@ -993,7 +1001,11 @@ def _main() -> None:
         sdk_names = sorted(_SDK_CONSTRAINTS.keys())
 
     excluded_modules = _parse_exclude_modules(args.exclude_module)
-    developer_dir_symlink_name = _developer_dir_symlink_name(developer_dir)
+    sdk_paths = dict(map(lambda value: value.split("=", 1), args.sdk_path))
+    xcode_version = args.xcode_version or _get_full_xcode_version(developer_dir)
+    developer_dir_symlink_name = _developer_dir_symlink_name(xcode_version)
+    swiftc = [args.swiftc] if args.swiftc else ["/usr/bin/xcrun", "swiftc"]
+    swiftc.extend(args.swiftc_arg)
 
     buf = io.StringIO()
     buf.write(_HEADER)
@@ -1020,6 +1032,8 @@ def _main() -> None:
                 developer_dir_symlink_name,
                 sdk,
                 excluded_modules.get(sdk, set()),
+                Path(sdk_paths[sdk]) if sdk in sdk_paths else None,
+                swiftc,
             ): sdk
             for sdk in sdk_names
         }

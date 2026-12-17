@@ -218,6 +218,55 @@ NOTE: The format of this `BUILD` file isn't considered stable, so if you
 choose to vendor it yourself you should regenerate it whenever you
 update `rules_swift`.
 
+### Generating a BUILD file on platforms where Xcode cannot run
+
+If your build runs remotely on macOS, you can generate the `BUILD`
+file on a different platform using an extracted copy of Xcode and a
+compatible Swift toolchain for the host.
+
+For example, on Linux, set `DEVELOPER_DIR` to the extracted
+`Xcode.app/Contents/Developer` directory and `SWIFT_TOOLCHAIN` to the
+root of your Linux Swift toolchain. You can then generate a `BUILD`
+file for the iOS device SDK with the following command.
+
+```sh
+platforms="$DEVELOPER_DIR/Platforms"
+resources="$DEVELOPER_DIR/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift"
+bazel run -- \
+ @rules_swift//tools/explicit_modules:scan \
+ --output \
+ vendored.BUILD \
+ --developer-dir \
+ "$DEVELOPER_DIR" \
+ --xcode-version \
+ 26.4.0.17E192 \
+ --sdk-path \
+ "iPhoneOS=$platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.4.sdk" \
+ --swiftc \
+ "$SWIFT_TOOLCHAIN/usr/bin/swiftc" \
+ --swiftc-arg=-resource-dir \
+ --swiftc-arg="$resources" \
+ iPhoneOS
+```
+
+Without `xcodebuild`, you need to pass the full Xcode version,
+including the build number, to `--xcode-version`. Use the same version
+you pass to `system_sdk.configure_xcode` in your `MODULE.bazel`.
+
+Without `xcrun`, you need to pass the path to the host compiler to
+`--swiftc` and specify `--sdk-path` for each SDK you want to scan. Use
+the versioned SDK directory under `DEVELOPER_DIR` since the scanner
+preserves its name in the generated file.
+
+Include the SDK names at the end of the command. If you omit them,
+the scanner tries to scan all supported SDKs, even if you only pass
+one `--sdk-path`.
+
+In this example, `-resource-dir` tells the host compiler where to find
+Xcode's Swift standard library modules for iOS. Each `--swiftc-arg`
+passes one argument to the compiler in order. Use `--swiftc-arg=VALUE`
+for arguments starting with a dash.
+
 ## Handling `-application-extension`
 
 Currently only 1 variant of PCMs are produced. These PCMs do not pass
