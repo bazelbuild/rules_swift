@@ -378,7 +378,8 @@ def _swift_windows_linkopts_cc_info(
         xctest_version,
         swift_testing_version,
         toolchain_label,
-        linker_inputs):
+        linker_inputs,
+        msvc_runtime_library):
     """Returns a `CcInfo` containing flags that should be passed to the linker.
 
     The provider returned by this function will be used as an implicit
@@ -395,6 +396,8 @@ def _swift_windows_linkopts_cc_info(
             owner of the linker input propagating the flags.
         linker_inputs: `File`s that link actions using these flags need, such
             as import libraries from an SDK that is not installed on the host.
+        msvc_runtime_library: The MSVC runtime library that the C++ toolchain
+            compiles with (`MD`, `MDd`, `MT` or `MTd`), or `None`.
 
     Returns:
         A `CcInfo` provider that will provide linker flags to binaries that
@@ -422,6 +425,11 @@ def _swift_windows_linkopts_cc_info(
         # under `/WX` (treat-warnings-as-errors).
         "-IGNORE:4217",
     ]
+    if msvc_runtime_library:
+        linkopts.extend([
+            "-NODEFAULTLIB:{}".format(library)
+            for library in _IGNORED_DLL_CRT_LIBRARIES[msvc_runtime_library]
+        ])
     if swift_testing_version:
         linkopts.append(
             "-LIBPATH:{}".format(paths.join(sdkroot, "..", "..", "Library", "Testing-{}".format(swift_testing_version), "usr", "lib", "swift", "windows", arch)),
@@ -653,6 +661,25 @@ def _parse_target_system_name(*, arch, os, target_system_name):
     else:
         return "%s-unknown-%s" % (arch, os)
 
+# For each MSVC runtime library flag that `swiftc -libc` also accepts, the DLL
+# CRT import libraries that a link using it must ignore. Objects from the Swift
+# SDK, such as `swiftrt.obj`, were built against the release DLL CRT and name it
+# as a default library, so only a `/MD` link may pull it in; otherwise link.exe
+# reports LNK4098, which is fatal under `/WX`.
+_IGNORED_DLL_CRT_LIBRARIES = {
+    "MD": [],
+    "MDd": ["msvcrt.lib", "msvcprt.lib"],
+    "MT": ["msvcrt.lib", "msvcprt.lib", "msvcrtd.lib", "msvcprtd.lib"],
+    "MTd": ["msvcrt.lib", "msvcprt.lib", "msvcrtd.lib", "msvcprtd.lib"],
+}
+
+def _msvc_runtime_library(ctx, cc_toolchain):
+    """Returns the MSVC runtime library the C++ toolchain compiles with."""
+    for arg in _c_compile_args(ctx, cc_toolchain):
+        if arg[:1] in ("/", "-") and arg[1:] in _IGNORED_DLL_CRT_LIBRARIES:
+            return arg[1:]
+    return None
+
 def _c_compile_args(ctx, cc_toolchain):
     """Returns the C compiler arguments the CC toolchain passes by default."""
     feature_configuration = cc_common.configure_features(
@@ -773,7 +800,9 @@ def _swift_toolchain_impl(ctx):
 
     dynamic_runtime_cc_info = None
     static_runtime_cc_info = None
+    msvc_runtime_library = None
     if ctx.attr.os == "windows":
+        msvc_runtime_library = _msvc_runtime_library(ctx, cc_toolchain)
         swift_linkopts_cc_info = _swift_windows_linkopts_cc_info(
             ctx.attr.arch,
             ctx.attr.sdkroot,
@@ -781,6 +810,7 @@ def _swift_toolchain_impl(ctx):
             ctx.attr.swift_testing_version,
             ctx.label,
             ctx.files.linker_inputs,
+            msvc_runtime_library,
         )
     elif ctx.attr.os == "none":
         swift_linkopts_cc_info = CcInfo()
@@ -830,6 +860,12 @@ def _swift_toolchain_impl(ctx):
     for arg in _c_compile_args(ctx, cc_toolchain):
         if arg.startswith("--gcc-toolchain="):
             swiftcopts.extend(["-Xcc", arg])
+
+    if msvc_runtime_library:
+        # Compile Swift against the runtime library the C++ toolchain uses,
+        # e.g. `/MT` under `static_link_msvcrt`, or the link asks for both the
+        # static and the DLL CRT.
+        swiftcopts.extend(["-libc", msvc_runtime_library])
 
     if is_exec_config(ctx):
         swiftcopts.extend(ctx.attr._exec_copts[BuildSettingInfo].value)
