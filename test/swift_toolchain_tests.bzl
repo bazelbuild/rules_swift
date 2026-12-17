@@ -12,6 +12,18 @@ toolchain_macos_arm64_with_sdkroot_test = make_action_command_line_test_rule(
     },
 )
 
+toolchain_linux_x86_64_test = make_action_command_line_test_rule(
+    config_settings = {
+        "//command_line_option:extra_toolchains": ["//test/fixtures/toolchains:toolchain_linux_x86_64"],
+    },
+)
+
+toolchain_linux_x86_64_with_sdkroot_test = make_action_command_line_test_rule(
+    config_settings = {
+        "//command_line_option:extra_toolchains": ["//test/fixtures/toolchains:toolchain_linux_x86_64_with_sdkroot"],
+    },
+)
+
 toolchain_windows_x86_64_with_sdkroot_test = make_action_command_line_test_rule(
     config_settings = {
         "//command_line_option:extra_toolchains": ["//test/fixtures/toolchains:toolchain_windows_x86_64_with_sdkroot"],
@@ -44,6 +56,24 @@ def swift_toolchain_test_suite(name, tags = []):
         not_expected_argv = ["-sdk testpath"],
         tags = all_tags,
         target_under_test = "//test/fixtures/basic:first",
+    )
+
+    # On Linux the SDK is also the sysroot of links, as with the Swift driver
+    toolchain_linux_x86_64_with_sdkroot_test(
+        name = "{}_linux_link_with_sdkroot".format(name),
+        expected_argv = ["--sysroot=testpath"],
+        mnemonic = "CppLink",
+        tags = all_tags,
+        target_under_test = "//test/fixtures/linking:bin",
+    )
+
+    # Without an SDK, links keep the C/C++ toolchain's sysroot
+    toolchain_linux_x86_64_test(
+        name = "{}_linux_link_without_sdkroot".format(name),
+        mnemonic = "CppLink",
+        not_expected_argv = ["--sysroot=testpath"],
+        tags = all_tags,
+        target_under_test = "//test/fixtures/linking:bin",
     )
 
     action_command_line_test(
