@@ -128,8 +128,10 @@ tasks:
       INCLUDE: "%VCToolsInstallDir%\\include;%WindowsSdkDir%\\include\\%WindowsSDKVersion%\\ucrt;%WindowsSdkDir%\\include\\%WindowsSDKVersion%\\shared;%WindowsSdkDir%\\include\\%WindowsSDKVersion%\\um;%WindowsSdkDir%\\include\\%WindowsSDKVersion%\\winrt;%WindowsSdkDir%\\include\\%WindowsSDKVersion%\\cppwinrt"
       LIB: "%VCToolsInstallDir%\\lib\\x64;%WindowsSdkDir%\\lib\\%WindowsSDKVersion%\\ucrt\\x64;%WindowsSdkDir%\\lib\\%WindowsSDKVersion%\\um\\x64"
     batch_commands:
-      - "curl -sSL -o %TEMP%\\swift-installer.exe https://download.swift.org/swift-%SWIFT_VERSION%-release/windows10/swift-%SWIFT_VERSION%-RELEASE/swift-%SWIFT_VERSION%-RELEASE-windows10.exe"
-      - "%TEMP%\\swift-installer.exe -q"
+      - >-
+        curl -fsSL -o "%TEMP%\swift-installer.exe" https://download.swift.org/swift-%SWIFT_VERSION%-release/windows10/swift-%SWIFT_VERSION%-RELEASE/swift-%SWIFT_VERSION%-RELEASE-windows10.exe &&
+        cmd /v:on /s /c ""%TEMP%\swift-installer.exe" -q -log "%TEMP%\swift-installer.log"
+        || (set "rc=!errorlevel!" & type "%TEMP%\swift-installer.log" & exit /b !rc!)"
     <<: *windows_common
 
   doc_tests:
