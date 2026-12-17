@@ -594,6 +594,50 @@ def _swift_unix_linkopts_cc_info(
         static_runtime_cc_info,
     )
 
+def _swift_profile_runtime_cc_info(
+        arch,
+        toolchain_label,
+        toolchain_root,
+        swift_tool_inputs):
+    """Returns a `CcInfo` that links the toolchain's own profile runtime.
+
+    The raw profile format is versioned with LLVM, so instrumented Swift code
+    must be linked with the `libclang_rt.profile` built from the same LLVM as
+    `swiftc`. The C++ toolchain's driver would link the runtime of its own
+    LLVM, which may be a different version. This links the runtime the same
+    way `swiftc` does when it drives the link.
+
+    Args:
+        arch: The CPU architecture, which is part of the runtime's file name.
+        toolchain_label: The label of the Swift toolchain that will act as the
+            owner of the linker input propagating the flags.
+        toolchain_root: The toolchain's root directory.
+        swift_tool_inputs: Swift toolchain files to look for the runtime in.
+
+    Returns:
+        A `CcInfo` provider that links the profile runtime into binaries that
+        depend on Swift targets, or `None` if the toolchain's files don't
+        include the runtime.
+    """
+    runtime_path = "{toolchain_root}/lib/swift/clang/lib/linux/libclang_rt.profile-{arch}.a".format(
+        arch = arch,
+        toolchain_root = toolchain_root,
+    )
+    runtime = [f for f in swift_tool_inputs if f.path == runtime_path]
+    if not runtime:
+        return None
+
+    return _swift_sdk_linkopts_cc_info(
+        toolchain_label,
+        [
+            # ELF objects don't reference the runtime hook, so the driver
+            # must; see `llvm::getInstrProfRuntimeHookVarName()`.
+            "-u__llvm_profile_runtime",
+            runtime_path,
+        ],
+        runtime,
+    )
+
 def _swift_sdk_linkopts_cc_info(
         toolchain_label,
         linkopts,
@@ -771,6 +815,9 @@ def _swift_toolchain_impl(ctx):
 
         toolchain_root = paths.dirname(ctx.attr.swift_tools[SwiftToolsInfo].swift_driver.dirname)
 
+    swift_tool_inputs = (
+        ctx.attr.swift_tools[SwiftToolsInfo].additional_inputs if ctx.attr.swift_tools else []
+    )
     dynamic_runtime_cc_info = None
     static_runtime_cc_info = None
     if ctx.attr.os == "windows":
@@ -820,9 +867,20 @@ def _swift_toolchain_impl(ctx):
             ctx.attr.os,
             ctx.label,
             toolchain_root,
-            ctx.attr.swift_tools[SwiftToolsInfo].additional_inputs if ctx.attr.swift_tools else [],
+            swift_tool_inputs,
             ctx.files.dynamic_runtime,
             ctx.files.static_runtime,
+        )
+
+    # Only toolchains whose files are inputs (`swift_tools`) can be checked
+    # for the runtime here; others keep linking the C++ toolchain's runtime.
+    profile_runtime_cc_info = None
+    if ctx.attr.os == "linux" and ctx.configuration.coverage_enabled:
+        profile_runtime_cc_info = _swift_profile_runtime_cc_info(
+            ctx.attr.arch,
+            ctx.label,
+            toolchain_root,
+            swift_tool_inputs,
         )
 
     swiftcopts = []
@@ -916,6 +974,12 @@ def _swift_toolchain_impl(ctx):
         ])
     if not static_runtime_cc_info:
         unsupported_features.append(SWIFT_FEATURE_STATIC_STDLIB)
+    if profile_runtime_cc_info:
+        # Otherwise the C++ toolchain adds `-fprofile-instr-generate` to the
+        # link, and its driver links its own profile runtime too. Toolchains
+        # built with rules_cc's Unix config add it in `coverage`, and others
+        # in `llvm_coverage_map_format`.
+        unsupported_features.extend(["coverage", "llvm_coverage_map_format"])
 
     # TODO(allevato): Move some of the remaining hardcoded values, like object
     # format and Obj-C interop support, to attributes so that we can remove the
@@ -945,7 +1009,11 @@ def _swift_toolchain_impl(ctx):
         ),
         implicit_deps_providers = collect_implicit_deps_providers(
             [],
-            additional_cc_infos = [swift_linkopts_cc_info] if swift_linkopts_cc_info else [],
+            additional_cc_infos = [
+                cc_info
+                for cc_info in [swift_linkopts_cc_info, profile_runtime_cc_info]
+                if cc_info
+            ],
         ),
         package_configurations = [
             target[SwiftPackageConfigurationInfo]
