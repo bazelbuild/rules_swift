@@ -238,8 +238,6 @@ bazel run -- \
  vendored.BUILD \
  --developer-dir \
  "$DEVELOPER_DIR" \
- --xcode-version \
- 26.4.0.17E192 \
  --sdk-path \
  "iPhoneOS=$platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.4.sdk" \
  --swiftc \
@@ -248,10 +246,6 @@ bazel run -- \
  --swiftc-arg="$resources" \
  iPhoneOS
 ```
-
-Without `xcodebuild`, you need to pass the full Xcode version,
-including the build number, to `--xcode-version`. Use the same version
-you pass to `system_sdk.configure_xcode` in your `MODULE.bazel`.
 
 Without `xcrun`, you need to pass the path to the host compiler to
 `--swiftc` and specify `--sdk-path` for each SDK you want to scan. Use

@@ -6,6 +6,7 @@ import argparse
 import io
 import json
 import os
+import plistlib
 import subprocess
 import tempfile
 from collections import defaultdict
@@ -150,32 +151,17 @@ def _write_labels(out: TextIO, labels: set[str], indent: str = "        ") -> No
 
 
 def _get_full_xcode_version(developer_dir: Path) -> str:
-    env = dict(os.environ)
-    env["DEVELOPER_DIR"] = developer_dir.as_posix()
-    output = subprocess.check_output(
-        ["/usr/bin/xcodebuild", "-version"],
-        env=env,
-        text=True,
-    )
+    with (developer_dir.parent / "version.plist").open("rb") as f:
+        version = plistlib.load(f)
 
-    short_version = None
-    build_version = None
-    for line in output.splitlines():
-        if line.startswith("Xcode "):
-            short_version = line[len("Xcode ") :].strip()
-        elif line.startswith("Build version "):
-            build_version = line[len("Build version ") :].strip()
-
-    if not short_version or not build_version:
-        raise SystemExit(f"error: unexpected output: '{output}'")
-
-    parts = short_version.split(".")
+    parts = version["CFBundleShortVersionString"].split(".")
     while len(parts) < 3:
         parts.append("0")
-    return "{}.{}".format(".".join(parts), build_version)
+    return "{}.{}".format(".".join(parts), version["ProductBuildVersion"])
 
 
-def _developer_dir_symlink_name(xcode_version: str) -> str:
+def _developer_dir_symlink_name(developer_dir: Path) -> str:
+    xcode_version = _get_full_xcode_version(developer_dir)
     return "__bazel_developer_dir_" + xcode_version.replace(".", "_")
 
 
@@ -943,9 +929,6 @@ def _main() -> None:
             "the `DEVELOPER_DIR` environment variable is used."
         ),
     )
-    parser.add_argument(
-        "--xcode-version", help="Full Xcode version, e.g. 26.4.0.17E192."
-    )
     parser.add_argument("--sdk-path", action="append", default=[], metavar="SDK=PATH")
     parser.add_argument("--swiftc", help="Swift compiler executable.")
     parser.add_argument("--swiftc-arg", action="append", default=[], metavar="ARG")
@@ -1002,8 +985,7 @@ def _main() -> None:
 
     excluded_modules = _parse_exclude_modules(args.exclude_module)
     sdk_paths = dict(map(lambda value: value.split("=", 1), args.sdk_path))
-    xcode_version = args.xcode_version or _get_full_xcode_version(developer_dir)
-    developer_dir_symlink_name = _developer_dir_symlink_name(xcode_version)
+    developer_dir_symlink_name = _developer_dir_symlink_name(developer_dir)
     swiftc = [args.swiftc] if args.swiftc else ["/usr/bin/xcrun", "swiftc"]
     swiftc.extend(args.swiftc_arg)
 
