@@ -32,6 +32,7 @@ swift_toolchain(
     copts = [
         "-Xwrapped-swift=-resource-dir=" + _RESOURCE_DIR,
     ],
+    implicit_deps = {implicit_deps},
     features = [
         "swift.module_map_no_private_headers",
         "swift.no_embed_debug_module",
