@@ -29,6 +29,7 @@ load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
 load(
     "//swift:providers.bzl",
     "SwiftFeatureAllowlistInfo",
+    "SwiftInfo",
     "SwiftPackageConfigurationInfo",
     "SwiftToolchainInfo",
     "SwiftToolsInfo",
@@ -944,6 +945,10 @@ def _swift_toolchain_impl(ctx):
             ctx.attr._module_mapping[SwiftModuleAliasesInfo].aliases
         ),
         implicit_deps_providers = collect_implicit_deps_providers(
+            ctx.attr.implicit_deps,
+            additional_cc_infos = [swift_linkopts_cc_info] if swift_linkopts_cc_info else [],
+        ),
+        base_implicit_deps_providers = collect_implicit_deps_providers(
             [],
             additional_cc_infos = [swift_linkopts_cc_info] if swift_linkopts_cc_info else [],
         ),
@@ -1042,6 +1047,24 @@ A list of `swift_feature_allowlist` targets that allow or prohibit packages from
 requesting or disabling features.
 """,
                 providers = [[SwiftFeatureAllowlistInfo]],
+            ),
+            "implicit_deps": attr.label_list(
+                doc = """\
+A list of labels to library targets that should be unconditionally added as
+implicit dependencies of any Swift compilation or linking target built with
+this toolchain, as the libraries of an SDK are: a library may then import their
+modules without naming them in its `deps`.
+
+A target with the `swift.no_toolchain_implicit_deps` feature enabled doesn't
+receive them. If they are Swift libraries built with this toolchain, they must
+be built in a configuration in which this attribute is empty (a transition on
+their way from this attribute, and a `select` here), or their dependency on
+this toolchain is a cycle.
+""",
+                providers = [
+                    [CcInfo],
+                    [SwiftInfo],
+                ],
             ),
             "linker_inputs": attr.label_list(
                 allow_files = True,

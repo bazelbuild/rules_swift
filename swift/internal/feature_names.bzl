@@ -43,6 +43,14 @@ SWIFT_FEATURE_ENABLE_V6 = "swift.enable_v6"
 # toolchain itself.
 SWIFT_FEATURE_NO_IMPLICIT_DEPS = "swift.no_implicit_deps"
 
+# If enabled, the targets in the toolchain's `implicit_deps` attribute are not
+# added to the target's compilation and linking, while the rest of the
+# toolchain's implicit dependencies (its runtime's linker flags, its system
+# modules) still are. This is meant for the libraries that the toolchain's
+# `implicit_deps` are built from (an SDK's libraries built from source), so that
+# they don't implicitly depend on one another.
+SWIFT_FEATURE_NO_TOOLCHAIN_IMPLICIT_DEPS = "swift.no_toolchain_implicit_deps"
+
 # If True, transitive C headers will be always be passed as inputs to Swift
 # compilation actions, even when building with explicit modules.
 SWIFT_FEATURE_HEADERS_ALWAYS_ACTION_INPUTS = "swift.headers_always_action_inputs"

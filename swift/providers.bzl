@@ -425,6 +425,16 @@ linking target (but not to precompiled explicit C/Objective-C modules):
 For ease of use, this field is never `None`; it will always be a valid `struct`
 containing the fields described above, even if those lists are empty.
 """,
+        "base_implicit_deps_providers": """\
+A `struct` in the same shape as `implicit_deps_providers`, holding the
+providers of `implicit_deps_providers` that don't come from the toolchain's
+`implicit_deps` attribute (the runtime's linker flags, say): what a target with
+the `swift.no_toolchain_implicit_deps` feature enabled receives instead of
+`implicit_deps_providers`.
+
+This field may be `None` for toolchains that predate it, in which case
+`implicit_deps_providers` is used.
+""",
         "implicit_system_modules": """\
 A `struct` with in the same shape as `system_modules` for the system modules
 that every Swift compilation implicitly requires.
