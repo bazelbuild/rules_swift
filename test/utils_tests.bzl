@@ -14,6 +14,9 @@ load("//swift/internal/extensions:standalone_toolchain.bzl", "get_download_url")
 # buildifier: disable=bzl-visibility
 load("//swift/internal/extensions:swift_sdk_releases.bzl", "swift_sdk_download_url")
 
+# buildifier: disable=bzl-visibility
+load("//swift/internal/extensions:toolchains.bzl", "toolchains_for_platform")
+
 def _include_developer_search_paths_test(ctx):
     env = unittest.begin(ctx)
 
@@ -162,6 +165,22 @@ def _standalone_toolchain_download_url_test(ctx):
             platform = "xcode",
             expected = "https://download.swift.org/swift-6.2.1-release/xcode/swift-6.2.1-RELEASE/swift-6.2.1-RELEASE-osx.pkg",
         ),
+        # The Windows toolchains, which are installers
+        struct(
+            version = "6.4.3",
+            platform = "windows10",
+            expected = "https://download.swift.org/swift-6.4.3-release/windows10/swift-6.4.3-RELEASE/swift-6.4.3-RELEASE-windows10.exe",
+        ),
+        struct(
+            version = "6.4.3",
+            platform = "windows10-arm64",
+            expected = "https://download.swift.org/swift-6.4.3-release/windows10-arm64/swift-6.4.3-RELEASE/swift-6.4.3-RELEASE-windows10-arm64.exe",
+        ),
+        struct(
+            version = "main-snapshot-2026-03-16",
+            platform = "windows10",
+            expected = "https://download.swift.org/development/windows10/swift-DEVELOPMENT-SNAPSHOT-2026-03-16-a/swift-DEVELOPMENT-SNAPSHOT-2026-03-16-a-windows10.exe",
+        ),
     ]
     for t in tests:
         url = get_download_url(t.version, t.platform)
@@ -193,6 +212,36 @@ def _swift_sdk_download_url_test(ctx):
 
 swift_sdk_download_url_test = unittest.make(_swift_sdk_download_url_test)
 
+def _windows_toolchains_for_platform_test(ctx):
+    env = unittest.begin(ctx)
+
+    tests = [
+        struct(platform = "windows10", cpu = "x86_64"),
+        struct(platform = "windows10-arm64", cpu = "aarch64"),
+    ]
+    for t in tests:
+        content = toolchains_for_platform(t.platform, "swift_toolchain_" + t.platform)
+        asserts.equals(
+            env,
+            """
+## Exec toolchains
+toolchain(
+    name = "swift_toolchain_exec_{platform}",
+    exec_compatible_with = ["@platforms//os:windows", "@platforms//cpu:{cpu}"],
+    target_compatible_with = ["@platforms//os:windows", "@platforms//cpu:{cpu}"],
+    toolchain = "@swift_toolchain_{platform}//:swift_toolchain_exec",
+    toolchain_type = "@rules_swift//toolchains:toolchain_type",
+    visibility = ["//visibility:public"],
+)
+
+""".format(platform = t.platform, cpu = t.cpu),
+            content,
+        )
+
+    return unittest.end(env)
+
+windows_toolchains_for_platform_test = unittest.make(_windows_toolchains_for_platform_test)
+
 def utils_test_suite(name):
     return unittest.suite(
         name,
@@ -200,4 +249,5 @@ def utils_test_suite(name):
         include_developer_search_paths_test,
         standalone_toolchain_download_url_test,
         swift_sdk_download_url_test,
+        windows_toolchains_for_platform_test,
     )
