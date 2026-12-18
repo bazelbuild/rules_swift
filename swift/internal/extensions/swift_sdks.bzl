@@ -170,6 +170,7 @@ def _swift_wasm_sdk_impl(repository_ctx):
         repository_ctx.attr._build_template,
         substitutions = {
             "{bundle_dir}": bundle_dir,
+            "{implicit_deps}": repr(repository_ctx.attr.implicit_deps),
             "{sdk_dir}": sdk_dir,
             "{swift_version}": repository_ctx.attr.swift_version,
             "{toolchain_repo}": repository_ctx.attr.toolchain_repo,
@@ -181,6 +182,12 @@ def _swift_wasm_sdk_impl(repository_ctx):
 
 swift_wasm_sdk_repository = repository_rule(
     attrs = _common_attrs() | {
+        "implicit_deps": attr.string_list(
+            doc = """\
+Labels of the libraries the SDK's toolchains add to every Swift target as
+implicit dependencies (`swift_toolchain`'s `implicit_deps`).
+""",
+        ),
         "_build_template": attr.label(
             default = "//swift/internal/extensions:wasmsdk.BUILD",
         ),
