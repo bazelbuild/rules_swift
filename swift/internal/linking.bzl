@@ -70,7 +70,8 @@ def configure_features_for_binary(
 
     # Enable LLVM coverage in CROSSTOOL if this is a coverage build. Note that
     # we explicitly enable LLVM format and disable GCC format because the former
-    # is the only one that Swift supports.
+    # is the only one that Swift supports. A Swift toolchain that links its own
+    # profile runtime marks this and `coverage` unsupported instead.
     if ctx.configuration.coverage_enabled:
         requested_features.append("llvm_coverage_map_format")
         unsupported_features.append("gcc_coverage_map_format")

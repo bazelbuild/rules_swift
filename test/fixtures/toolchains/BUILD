@@ -44,6 +44,22 @@ toolchain(
 )
 
 swift_toolchain(
+    name = "_toolchain_linux_x86_64_with_root",
+    arch = "x86_64",
+    os = "linux",
+    parsed_version = "6.3",
+    root = ".",
+    version_file = ".swift_version",
+    visibility = ["//test:__subpackages__"],
+)
+
+toolchain(
+    name = "toolchain_linux_x86_64_with_root",
+    toolchain = ":_toolchain_linux_x86_64_with_root",
+    toolchain_type = "//toolchains:toolchain_type",
+)
+
+swift_toolchain(
     name = "toolchain_with_custom_driver",
     arch = "arm64",
     os = "macos",

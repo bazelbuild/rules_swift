@@ -25,6 +25,14 @@ dependency_coverage_test = make_action_command_line_test_rule(
     },
 )
 
+root_toolchain_dependency_coverage_test = make_action_command_line_test_rule(
+    config_settings = {
+        "//command_line_option:collect_code_coverage": "true",
+        "//command_line_option:extra_toolchains": ["//test/fixtures/toolchains:toolchain_linux_x86_64_with_root"],
+        "//command_line_option:instrumentation_filter": "//test/fixtures/debug_settings:simple$",
+    },
+)
+
 disabled_coverage_prefix_map_test = make_action_command_line_test_rule(
     config_settings = {
         "//command_line_option:collect_code_coverage": "true",
@@ -110,6 +118,38 @@ def coverage_settings_test_suite(name, tags = []):
         tags = all_tags,
         expected_argv = ["-fprofile-instr-generate"],
         mnemonic = "CppLink",
+        target_compatible_with = ["@platforms//os:macos"],
+        target_under_test = "//test/fixtures/debug_settings:module_path_binary",
+    )
+
+    # On Linux the profile runtime comes from the Swift toolchain, not from the
+    # C++ toolchain's driver, whose LLVM may write another profile version.
+    for cpu in ["aarch64", "x86_64"]:
+        dependency_coverage_test(
+            name = "{}_filtered_binary_swift_profile_runtime_{}".format(name, cpu),
+            tags = all_tags,
+            expected_argv = [
+                "-u__llvm_profile_runtime",
+                "/lib/swift/clang/lib/linux/libclang_rt.profile-{}.a".format(cpu),
+            ],
+            not_expected_argv = ["-fprofile-instr-generate"],
+            mnemonic = "CppLink",
+            target_compatible_with = [
+                "@platforms//cpu:{}".format(cpu),
+                "@platforms//os:linux",
+            ],
+            target_under_test = "//test/fixtures/debug_settings:module_path_binary",
+        )
+
+    # A toolchain whose files aren't inputs can't be checked for the runtime,
+    # so it keeps linking the C++ toolchain's.
+    root_toolchain_dependency_coverage_test(
+        name = "{}_filtered_binary_root_toolchain_runtime".format(name),
+        tags = all_tags,
+        expected_argv = ["-fprofile-instr-generate"],
+        not_expected_argv = ["-u__llvm_profile_runtime"],
+        mnemonic = "CppLink",
+        target_compatible_with = ["@platforms//os:linux"],
         target_under_test = "//test/fixtures/debug_settings:module_path_binary",
     )
 
