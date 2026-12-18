@@ -34,6 +34,14 @@ x_defaults:
       # on Windows.
       - "//examples/xplatform/xctest"
       - "//examples/xplatform/swift_testing"
+      - "//test:swift_toolchain_windows_debug_dynamic_msvc_runtime"
+      - "//test:swift_toolchain_windows_debug_dynamic_msvc_runtime_link_flags"
+      - "//test:swift_toolchain_windows_dynamic_msvc_runtime"
+      - "//test:swift_toolchain_windows_exec_static_msvc_runtime_link_flags"
+      - "//test:swift_toolchain_windows_static_debug_msvc_runtime"
+      - "//test:swift_toolchain_windows_static_debug_msvc_runtime_link_flags"
+      - "//test:swift_toolchain_windows_static_msvc_runtime"
+      - "//test:swift_toolchain_windows_static_msvc_runtime_link_flags"
       - "//tools/worker:json_worker_protocol_test"
       - "//tools/worker:proto_worker_protocol_test"
 
