@@ -18,6 +18,19 @@ toolchain_windows_x86_64_with_sdkroot_test = make_action_command_line_test_rule(
     },
 )
 
+toolchain_with_implicit_deps_test = make_action_command_line_test_rule(
+    config_settings = {
+        "//command_line_option:extra_toolchains": ["//test/fixtures/toolchains:toolchain_macos_arm64_with_implicit_deps"],
+    },
+)
+
+toolchain_with_implicit_deps_opted_out_test = make_action_command_line_test_rule(
+    config_settings = {
+        "//command_line_option:extra_toolchains": ["//test/fixtures/toolchains:toolchain_macos_arm64_with_implicit_deps"],
+        "//command_line_option:features": ["swift.no_toolchain_implicit_deps"],
+    },
+)
+
 def swift_toolchain_test_suite(name, tags = []):
     """Test suite for swift_toolchain's provider.
 
@@ -42,6 +55,25 @@ def swift_toolchain_test_suite(name, tags = []):
         expected_argv = ["-Xwrapped-swift=-sdk=testpath"],
         mnemonic = "SwiftCompile",
         not_expected_argv = ["-sdk testpath"],
+        tags = all_tags,
+        target_under_test = "//test/fixtures/basic:first",
+    )
+
+    # The toolchain's implicit_deps reach every Swift compile...
+    toolchain_with_implicit_deps_test(
+        name = "{}_implicit_deps".format(name),
+        expected_argv = ["-Xcc -DTOOLCHAIN_IMPLICIT_DEP"],
+        mnemonic = "SwiftCompile",
+        tags = all_tags,
+        target_under_test = "//test/fixtures/basic:first",
+    )
+
+    # ...except a target's with swift.no_toolchain_implicit_deps.
+    toolchain_with_implicit_deps_opted_out_test(
+        name = "{}_no_toolchain_implicit_deps".format(name),
+        expected_argv = ["-target"],
+        mnemonic = "SwiftCompile",
+        not_expected_argv = ["-Xcc -DTOOLCHAIN_IMPLICIT_DEP"],
         tags = all_tags,
         target_under_test = "//test/fixtures/basic:first",
     )
