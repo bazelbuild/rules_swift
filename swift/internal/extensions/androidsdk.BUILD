@@ -37,6 +37,7 @@ swift_tools(
             "-Xcc",
             "-I{clang_builtin_headers}",
         ],
+        implicit_deps = {implicit_deps},
         features = [
             "swift.lld_gc_workaround",
             "swift.module_map_no_private_headers",

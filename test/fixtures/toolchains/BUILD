@@ -2,6 +2,7 @@ load(
     "//swift/toolchains:swift_toolchain.bzl",
     "swift_toolchain",
 )
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("//test/fixtures:common.bzl", "FIXTURE_TAGS", "forward_swift_toolchain_info")
 
 exports_files(["fake_swift_driver.sh"])
@@ -20,6 +21,32 @@ swift_toolchain(
 toolchain(
     name = "toolchain_macos_arm64_with_sdkroot",
     toolchain = ":_toolchain_macos_arm64_with_sdkroot",
+    toolchain_type = "//toolchains:toolchain_type",
+)
+
+# A library the toolchain below adds to every Swift target, as an SDK's
+# libraries are. Its define shows up in the compile's command line.
+cc_library(
+    name = "toolchain_implicit_dep",
+    defines = ["TOOLCHAIN_IMPLICIT_DEP"],
+    tags = FIXTURE_TAGS,
+)
+
+swift_toolchain(
+    name = "_toolchain_macos_arm64_with_implicit_deps",
+    arch = "arm64",
+    implicit_deps = [":toolchain_implicit_dep"],
+    os = "macos",
+    parsed_version = "6.3",
+    root = ".",
+    sdkroot = "testpath",
+    version_file = ".swift_version",
+    visibility = ["//test:__subpackages__"],
+)
+
+toolchain(
+    name = "toolchain_macos_arm64_with_implicit_deps",
+    toolchain = ":_toolchain_macos_arm64_with_implicit_deps",
     toolchain_type = "//toolchains:toolchain_type",
 )
 

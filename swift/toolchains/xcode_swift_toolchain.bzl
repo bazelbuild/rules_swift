@@ -1003,6 +1003,10 @@ def _xcode_swift_toolchain_impl(ctx):
             ctx.attr.implicit_deps + ctx.attr.clang_implicit_deps,
             additional_cc_infos = [swift_linkopts_cc_info],
         ),
+        base_implicit_deps_providers = collect_implicit_deps_providers(
+            ctx.attr.clang_implicit_deps,
+            additional_cc_infos = [swift_linkopts_cc_info],
+        ),
         module_aliases = (
             ctx.attr._module_mapping[SwiftModuleAliasesInfo].aliases
         ),

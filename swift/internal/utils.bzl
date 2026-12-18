@@ -24,6 +24,7 @@ load(
     "SWIFT_FEATURE_ADD_DEFAULT_PRECOMPILED_MODULES",
     "SWIFT_FEATURE_EMIT_C_MODULE",
     "SWIFT_FEATURE_NO_IMPLICIT_DEPS",
+    "SWIFT_FEATURE_NO_TOOLCHAIN_IMPLICIT_DEPS",
     "SWIFT_FEATURE_STATIC_STDLIB",
     "SWIFT_FEATURE_USE_C_MODULES",
 )
@@ -452,6 +453,25 @@ def include_developer_search_paths(attr):
         False,
     )
 
+def toolchain_implicit_deps_providers(*, no_toolchain_implicit_deps, swift_toolchain):
+    """Returns the toolchain's implicit dependencies' providers for a target.
+
+    Args:
+        no_toolchain_implicit_deps: Whether the target has the
+            `swift.no_toolchain_implicit_deps` feature enabled, in which case
+            the targets of the toolchain's `implicit_deps` attribute are left
+            out.
+        swift_toolchain: The `SwiftToolchainInfo` provider of the toolchain.
+
+    Returns:
+        A `struct` in the shape of `SwiftToolchainInfo.implicit_deps_providers`.
+    """
+    if no_toolchain_implicit_deps:
+        base = getattr(swift_toolchain, "base_implicit_deps_providers", None)
+        if base:
+            return base
+    return swift_toolchain.implicit_deps_providers
+
 def get_swift_implicit_deps(
         *,
         feature_configuration,
@@ -481,8 +501,15 @@ def get_swift_implicit_deps(
         feature_configuration = feature_configuration,
         swift_toolchain = swift_toolchain,
     )
+    implicit_deps_providers = toolchain_implicit_deps_providers(
+        no_toolchain_implicit_deps = is_feature_enabled(
+            feature_configuration = feature_configuration,
+            feature_name = SWIFT_FEATURE_NO_TOOLCHAIN_IMPLICIT_DEPS,
+        ),
+        swift_toolchain = swift_toolchain,
+    )
     cc_infos = (
-        swift_toolchain.implicit_deps_providers.cc_infos +
+        implicit_deps_providers.cc_infos +
         system_modules.cc_infos
     )
     if include_runtime:
@@ -506,7 +533,7 @@ def get_swift_implicit_deps(
             cc_infos = cc_infos + [runtime_cc_info]
 
     return (
-        swift_toolchain.implicit_deps_providers.swift_infos +
+        implicit_deps_providers.swift_infos +
         system_modules.swift_infos,
         cc_infos,
     )

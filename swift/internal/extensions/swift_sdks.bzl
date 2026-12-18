@@ -117,6 +117,7 @@ def _swift_android_sdk_impl(repository_ctx):
         substitutions = {
             "{bundle_dir}": bundle_dir,
             "{clang_builtin_headers}": clang_builtin_headers,
+            "{implicit_deps}": repr(repository_ctx.attr.implicit_deps),
             "{lib_dir}": "{}/{}/swift-resources/usr/lib".format(repo_root, sdk_dir_relative),
             "{minimum_api}": minimum_api,
             "{swift_version}": repository_ctx.attr.swift_version,
@@ -129,6 +130,12 @@ def _swift_android_sdk_impl(repository_ctx):
 
 swift_android_sdk_repository = repository_rule(
     attrs = _common_attrs() | {
+        "implicit_deps": attr.string_list(
+            doc = """\
+Labels of the libraries the SDK's toolchains add to every Swift target as
+implicit dependencies (`swift_toolchain`'s `implicit_deps`).
+""",
+        ),
         "paired_swiftc": attr.label(
             doc = """\
 The `swiftc` of the standalone toolchain this SDK is paired with, used to locate
