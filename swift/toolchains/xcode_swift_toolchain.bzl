@@ -656,22 +656,28 @@ def _all_action_configs(
     # `ST-<hash>` directory suffix to vary. First-party C and Objective-C
     # modules aren't path-mapped because their generated `.modulemap` files and
     # `CcCompilationContext` include paths embed unmapped output roots.
-    action_configs.append(
-        ActionConfigInfo(
-            actions = [
-                SWIFT_ACTION_COMPILE_MODULE_INTERFACE,
-                SWIFT_ACTION_PRECOMPILE_C_MODULE,
-            ],
-            configurators = [
-                lambda _prereq, _args: ConfigResultInfo(
-                    execution_requirements = {
-                        "supports-path-mapping": "1",
-                    },
-                ),
-            ],
-            features = [SWIFT_FEATURE__SYSTEM_MODULE],
-        ),
-    )
+    #
+    # Skip this when the selected Xcode is only available locally. Its
+    # execution info contains `no-remote`, so there is no remote cache key to
+    # share, and path-mapped spawns must run in a sandbox, which is not one of
+    # the local strategies that some configurations allow.
+    if "no-remote" not in xcode_config.execution_info():
+        action_configs.append(
+            ActionConfigInfo(
+                actions = [
+                    SWIFT_ACTION_COMPILE_MODULE_INTERFACE,
+                    SWIFT_ACTION_PRECOMPILE_C_MODULE,
+                ],
+                configurators = [
+                    lambda _prereq, _args: ConfigResultInfo(
+                        execution_requirements = {
+                            "supports-path-mapping": "1",
+                        },
+                    ),
+                ],
+                features = [SWIFT_FEATURE__SYSTEM_MODULE],
+            ),
+        )
 
     action_configs.extend(all_actions_action_configs())
     action_configs.extend(compile_action_configs(
