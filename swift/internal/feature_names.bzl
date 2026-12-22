@@ -131,3 +131,7 @@ SWIFT_FEATURE_LTO_FULL = "swift.lto_full"
 # If enabled, emits LLVM bitcode for Thin Link-Time Optimization
 # (`-lto=llvm-thin`).
 SWIFT_FEATURE_LTO_THIN = "swift.lto_thin"
+
+# If enabled, enables Swift/C++ interoperability by passing
+# `-cxx-interoperability-mode=default` to the compiler.
+SWIFT_FEATURE_CXX_INTEROP = "swift.cxx_interop"

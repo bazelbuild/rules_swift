@@ -30,6 +30,7 @@ load(
 load(
     "@build_bazel_rules_swift//swift/internal:feature_names.bzl",
     "SWIFT_FEATURE_CACHEABLE_SWIFTMODULES",
+    "SWIFT_FEATURE_CXX_INTEROP",
     "SWIFT_FEATURE_DISABLE_AVAILABILITY_CHECKING",
     "SWIFT_FEATURE_ENABLE_TESTING",
     "SWIFT_FEATURE_ENABLE_V6",
@@ -803,6 +804,7 @@ def compile_action_configs(
             ],
             configurators = [add_arg("-Xcc", "-std=gnu2x")],
             features = [SWIFT_FEATURE__STD_GNU2X],
+            not_features = [SWIFT_FEATURE_CXX_INTEROP],
         ),
     ])
 
@@ -945,6 +947,17 @@ def compile_action_configs(
         ActionConfigInfo(
             actions = all_compile_action_names(),
             configurators = [_conditional_compilation_flag_configurator],
+        ),
+        ActionConfigInfo(
+            actions = all_compile_action_names() + [
+                SWIFT_ACTION_COMPILE_MODULE_INTERFACE,
+                SWIFT_ACTION_SYMBOL_GRAPH_EXTRACT,
+                SWIFT_ACTION_SYNTHESIZE_INTERFACE,
+            ],
+            configurators = [add_arg("-cxx-interoperability-mode=default")],
+            features = [
+                SWIFT_FEATURE_CXX_INTEROP,
+            ],
         ),
         ActionConfigInfo(
             actions = all_compile_action_names(),
