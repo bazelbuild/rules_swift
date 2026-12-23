@@ -23,6 +23,7 @@
 #include <sstream>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "testing/base/public/gmock.h"
 #include "testing/base/public/gunit.h"
@@ -41,11 +42,14 @@ using ::testing::Eq;
 using ::testing::HasSubstr;
 using ::testing::Not;
 using ::testing::Pair;
+using ::testing::StartsWith;
 using ::testing::UnorderedElementsAre;
 
 std::string GetCurrentDirectoryForTest() { return "/execroot"; }
 
 constexpr char kFallbackTmpDir[] = "bazel-out/_swift_worker_tmp";
+constexpr char kEphemeralModuleCacheDir[] =
+    "bazel-out/_swift_worker_module_cache";
 
 absl::flat_hash_map<std::string, std::string> GetJobEnvForTest() {
   return {{"DEVELOPER_DIR", "/developer"}, {"SDKROOT", "/sdk"}};
@@ -474,12 +478,41 @@ TEST(SwiftRunnerTest, ArgsProcessingAdditionalWrapperFlagsAndPlaceholders) {
     ASSERT_THAT(runner.GetArgs().size(), Eq(5));
     EXPECT_THAT(runner.GetArgs()[0], Eq("-module-cache-path"));
     cache_dir_path = runner.GetArgs()[1];
-    EXPECT_TRUE(PathExists(cache_dir_path));
+    EXPECT_THAT(cache_dir_path,
+                StartsWith(absl::StrCat(kEphemeralModuleCacheDir, "/")));
     EXPECT_THAT(runner.GetArgs()[2], Eq("/developer/Toolchains"));
     EXPECT_THAT(runner.GetArgs()[3], Eq("-sdk"));
     EXPECT_THAT(runner.GetArgs()[4], Eq("/sdk"));
   }
   EXPECT_FALSE(PathExists(cache_dir_path));
+}
+
+TEST(SwiftRunnerTest, EphemeralModuleCachePathIsDeterministicPerAction) {
+  std::vector<std::string> args_a = {
+      "swiftc", "-Xwrapped-swift=-ephemeral-module-cache",
+      "@bazel-out/k8-fastbuild/bin/pkg/a.params"};
+  std::vector<std::string> args_b = {
+      "swiftc", "-Xwrapped-swift=-ephemeral-module-cache",
+      "@bazel-out/k8-fastbuild/bin/pkg/b.params"};
+
+  SwiftRunner runner_a1(args_a, /*force_response_file=*/false,
+                        /*get_current_directory=*/GetCurrentDirectoryForTest,
+                        /*job_env=*/GetJobEnvForTest());
+  SwiftRunner runner_a2(args_a, /*force_response_file=*/false,
+                        /*get_current_directory=*/GetCurrentDirectoryForTest,
+                        /*job_env=*/GetJobEnvForTest());
+  SwiftRunner runner_b(args_b, /*force_response_file=*/false,
+                       /*get_current_directory=*/GetCurrentDirectoryForTest,
+                       /*job_env=*/GetJobEnvForTest());
+
+  ASSERT_THAT(runner_a1.GetArgs().size(), Eq(3));
+  ASSERT_THAT(runner_a2.GetArgs().size(), Eq(3));
+  ASSERT_THAT(runner_b.GetArgs().size(), Eq(3));
+
+  EXPECT_THAT(runner_a1.GetArgs()[1], Eq(runner_a2.GetArgs()[1]));
+  EXPECT_NE(runner_a1.GetArgs()[1], runner_b.GetArgs()[1]);
+  EXPECT_THAT(runner_a1.GetArgs()[1],
+              StartsWith(absl::StrCat(kEphemeralModuleCacheDir, "/")));
 }
 
 TEST(SwiftRunnerTest, ResponseFileProcessingForcedAndUnforced) {
@@ -1276,6 +1309,48 @@ TEST(SwiftRunnerTest, RunCleansAndRemapsMacroExpansionDir) {
   std::string content((std::istreambuf_iterator<char>(in)),
                       std::istreambuf_iterator<char>());
   EXPECT_THAT(content, Eq("// original-source-range: ./pkg/Foo.swift:1:2\n"));
+}
+
+TEST(SwiftRunnerTest, RunCreatesClearsAndRemovesEphemeralModuleCache) {
+  std::unique_ptr<TempDirectory> temp_dir =
+      TempDirectory::Create("ephemeral_cache_run_test.XXXXXX");
+  ASSERT_NE(temp_dir, nullptr);
+
+  std::string mock_swiftc = WriteExecutableScript(
+      temp_dir->GetPath(), "mock_swiftc.sh",
+      "params_file=\"${1#@}\"\n"
+      "cache_dir=$(awk '/^\"-module-cache-path\"$/ {getline; gsub(/^\"|\"$/, "
+      "\"\"); print; exit}' \"$params_file\")\n"
+      "test -d \"$cache_dir\" || exit 2\n"
+      "test ! -e \"$cache_dir/stale.pcm\" || exit 3\n"
+      "printf 'fresh' > \"$cache_dir/fresh.pcm\"\n"
+      "printf '%s\\n' \"$cache_dir\"\n");
+
+  ScopedCurrentDirectory scoped_cwd(std::string(temp_dir->GetPath()));
+  ASSERT_TRUE(scoped_cwd.ok());
+
+  SwiftRunner runner({mock_swiftc, "-Xwrapped-swift=-ephemeral-module-cache"},
+                     /*force_response_file=*/false);
+
+  ASSERT_THAT(runner.GetArgs().size(), Eq(2));
+  std::string cache_dir = runner.GetArgs()[1];
+  ASSERT_THAT(cache_dir,
+              StartsWith(absl::StrCat(kEphemeralModuleCacheDir, "/")));
+
+  // Seed a stale file at the deterministic path to verify `Run()` clears it
+  // before invoking the compiler.
+  ASSERT_TRUE(MakeDirs(cache_dir, S_IRWXU).ok());
+  {
+    std::ofstream stale(absl::StrCat(cache_dir, "/stale.pcm"));
+    stale << "stale";
+  }
+
+  std::ostringstream stdout_stream;
+  std::ostringstream stderr_stream;
+  EXPECT_THAT(runner.Run(stdout_stream, stderr_stream), Eq(0));
+  EXPECT_THAT(stdout_stream.str(), Eq(absl::StrCat(cache_dir, "\n")));
+  EXPECT_THAT(stderr_stream.str(), Eq(""));
+  EXPECT_FALSE(PathExists(cache_dir));
 }
 
 }  // namespace

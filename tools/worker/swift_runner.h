@@ -111,11 +111,11 @@ class CompilationPlan {
 //     working directory at analysis time when the argument list is constructed.
 //
 // -Xwrapped-swift=-ephemeral-module-cache
-//     When specified, the spawner will create a new temporary directory, pass
-//     that to the Swift compiler using `-module-cache-path`, and then delete
-//     the directory afterwards. This should resolve issues where the module
-//     cache state is not refreshed correctly in all situations, which
-//     sometimes results in hard-to-diagnose crashes in `swiftc`.
+//     When specified, the spawner will create a deterministic per-action
+//     ephemeral directory under the output tree, pass it to the Swift compiler
+//     using `-module-cache-path`, and delete it after compilation finishes.
+//     This prevents stale module cache state across runs without leaking
+//     randomized host temp paths into compiler outputs such as indexstores.
 //
 // -Xwrapped-swift=-emit-json-ast[=<comma separated list of AST file paths>]
 //     When specified, the spawner will execute an additional compilation action
@@ -330,6 +330,14 @@ class SwiftRunner {
 
   // The directory where macro expansions are redirected, if specified.
   std::string macro_expansion_dir_;
+
+  // The deterministic relative path of the ephemeral module cache directory, if
+  // `-Xwrapped-swift=-ephemeral-module-cache` was specified.
+  std::string ephemeral_module_cache_dir_;
+
+  // Deterministic 64-bit hash of the raw incoming arguments, used to derive a
+  // unique per-action subdirectory for `ephemeral_module_cache_dir_`.
+  std::string raw_args_hash_;
 
   // The inverse mapping of module aliases passed to the compiler. The
   // `-module-alias` flag takes its argument of the form `source=alias`. For

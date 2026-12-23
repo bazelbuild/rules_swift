@@ -591,13 +591,19 @@ def compile_action_configs(
         ),
 
         # Configure how implicit modules are handled--using an ephemeral module
-        # cache when explicit modules are disabled.
+        # cache when explicit modules are disabled. Because the cache is
+        # per-action and discarded after compilation, also disable Clang's
+        # module-map path hash (`-fdisable-module-hash`) so implicit `.pcm`
+        # filenames do not embed hashes of the unmapped absolute execution root
+        # into indexstore units.
         ActionConfigInfo(
             actions = all_compile_action_names() + [
                 SWIFT_ACTION_COMPILE_MODULE_INTERFACE,
             ],
             configurators = [
                 add_arg("-Xwrapped-swift=-ephemeral-module-cache"),
+                add_arg("-Xcc", "-Xclang"),
+                add_arg("-Xcc", "-fdisable-module-hash"),
             ],
             not_features = [SWIFT_FEATURE__USE_C_MODULES],
         ),

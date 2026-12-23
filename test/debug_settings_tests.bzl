@@ -678,6 +678,19 @@ def debug_settings_test_suite(name, tags = []):
         target_under_test = "@build_bazel_rules_swift//test/fixtures/debug_settings:simple_with_debug_module_path",
     )
 
+    # Verify that implicit C module compilations use an ephemeral module cache
+    # and disable Clang's module-map path hash for deterministic indexstores.
+    fastbuild_action_command_line_test(
+        name = "{}_implicit_modules_ephemeral_cache".format(name),
+        expected_argv = [
+            "-Xwrapped-swift=-ephemeral-module-cache",
+            "-Xcc -Xclang -Xcc -fdisable-module-hash",
+        ],
+        mnemonic = "SwiftCompileModule",
+        tags = all_tags,
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/debug_settings:simple_implicit_modules",
+    )
+
     native.test_suite(
         name = name,
         tags = all_tags,

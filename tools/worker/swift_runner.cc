@@ -19,6 +19,7 @@
 
 #include <cerrno>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -29,6 +30,7 @@
 #include <ostream>
 #include <sstream>
 #include <string>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -64,6 +66,26 @@ namespace {
 // read-only source-tree symlinks, test temp roots, or a read-only sandbox
 // execroot, while keeping a fixed path under `${CWD}` for `-file-prefix-map`.
 constexpr char kFallbackTmpDir[] = "bazel-out/_swift_worker_tmp";
+constexpr char kEphemeralModuleCacheDir[] =
+    "bazel-out/_swift_worker_module_cache";
+
+// Computes a deterministic 64-bit FNV-1a hex digest of the raw incoming
+// command-line arguments so each action receives a unique, reproducible
+// ephemeral module cache directory.
+std::string HashRawArgs(const std::vector<std::string>& args) {
+  constexpr uint64_t kFnvOffsetBasis = 14695981039346656037ULL;
+  constexpr uint64_t kFnvPrime = 1099511628211ULL;
+  uint64_t hash = kFnvOffsetBasis;
+  for (const std::string& arg : args) {
+    for (unsigned char ch : arg) {
+      hash ^= ch;
+      hash *= kFnvPrime;
+    }
+    hash ^= 0xff;
+    hash *= kFnvPrime;
+  }
+  return absl::StrCat(absl::Hex(hash, absl::kZeroPad16));
+}
 
 // Creates a temporary file and writes the given arguments to it, one per line.
 static std::unique_ptr<TempFile> WriteResponseFile(
@@ -756,6 +778,38 @@ int SwiftRunner::Run(std::ostream& stdout_stream, std::ostream& stderr_stream) {
     }
   }
 
+  struct ScopedDirRemoval {
+    std::string path;
+    ~ScopedDirRemoval() {
+      if (!path.empty()) {
+        std::error_code ec;
+        std::filesystem::remove_all(path, ec);
+      }
+    }
+  };
+  ScopedDirRemoval ephemeral_cache_cleanup;
+  if (!ephemeral_module_cache_dir_.empty()) {
+    // Clear any stale cache left by an interrupted prior local invocation so
+    // the module cache always starts fresh.
+    std::error_code ec;
+    std::filesystem::remove_all(ephemeral_module_cache_dir_, ec);
+    if (absl::Status status = MakeDirs(ephemeral_module_cache_dir_, S_IRWXU);
+        !status.ok()) {
+      stderr_stream << "error: failed to create ephemeral module cache '"
+                    << ephemeral_module_cache_dir_
+                    << "': " << status.message() << '\n';
+      return 1;
+    }
+    if (access(ephemeral_module_cache_dir_.c_str(), W_OK | X_OK) != 0) {
+      const int err = errno;
+      stderr_stream << "error: ephemeral module cache '"
+                    << ephemeral_module_cache_dir_
+                    << "' is not writable: " << std::strerror(err) << '\n';
+      return 1;
+    }
+    ephemeral_cache_cleanup.path = ephemeral_module_cache_dir_;
+  }
+
   int exit_code = 0;
 
   // Do the layering check before compilation. This gives a better error message
@@ -953,13 +1007,17 @@ bool SwiftRunner::ProcessArgument(
     }
 
     if (trimmed_arg == "-ephemeral-module-cache") {
-      // Create a temporary directory to hold the module cache, which will be
-      // deleted after compilation is finished.
-      std::unique_ptr<TempDirectory> module_cache_dir =
-          TempDirectory::Create("swift_module_cache.XXXXXX");
+      // Use a deterministic per-action path under the output tree rather than a
+      // randomized system temp directory so implicit Clang module paths and
+      // their derived PCM hashes remain deterministic across remote workers
+      // while avoiding collisions between concurrent local actions. `Run()`
+      // creates and cleans up this directory around the compiler invocation.
+      if (ephemeral_module_cache_dir_.empty()) {
+        ephemeral_module_cache_dir_ =
+            absl::StrCat(kEphemeralModuleCacheDir, "/", raw_args_hash_);
+      }
       consumer("-module-cache-path");
-      consumer(module_cache_dir->GetPath());
-      temp_directories_.push_back(std::move(module_cache_dir));
+      consumer(ephemeral_module_cache_dir_);
       return true;
     }
 
@@ -1091,6 +1149,8 @@ bool SwiftRunner::ProcessArgument(
 }
 
 void SwiftRunner::ProcessArguments(const std::vector<std::string>& args) {
+  raw_args_hash_ = HashRawArgs(args);
+
 #if __APPLE__
   // On Apple platforms, inject `/usr/bin/xcrun` in front of our command
   // invocation.
