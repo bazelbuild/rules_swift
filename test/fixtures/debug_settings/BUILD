@@ -80,6 +80,49 @@ swift_library(
     tags = FIXTURE_TAGS,
 )
 
+swift_library(
+    name = "simple_with_bridging_header",
+    srcs = ["Empty.swift"],
+    additional_compiler_inputs = ["BridgingHeader.h"],
+    copts = [
+        "-import-objc-header",
+        "$(execpath BridgingHeader.h)",
+    ],
+    features = [
+        "swift.compile_in_parallel",
+    ],
+    tags = FIXTURE_TAGS,
+)
+
+swift_library(
+    name = "simple_with_internal_bridging_header",
+    srcs = ["Empty.swift"],
+    additional_compiler_inputs = ["BridgingHeader.h"],
+    copts = [
+        "-internal-import-bridging-header",
+        "$(execpath BridgingHeader.h)",
+    ],
+    features = [
+        "swift.compile_in_parallel",
+    ],
+    tags = FIXTURE_TAGS,
+)
+
+swift_library(
+    name = "simple_with_bridging_header_overrides",
+    srcs = ["Empty.swift"],
+    additional_compiler_inputs = ["BridgingHeader.h"],
+    copts = [
+        "-import-objc-header",
+        "$(execpath BridgingHeader.h)",
+        "-enable-bridging-pch",
+    ],
+    features = [
+        "swift.compile_in_parallel",
+    ],
+    tags = FIXTURE_TAGS,
+)
+
 swift_binary(
     name = "binary",
     tags = FIXTURE_TAGS,

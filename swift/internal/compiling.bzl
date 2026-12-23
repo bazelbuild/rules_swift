@@ -38,6 +38,11 @@ load(
 )
 load(":actions.bzl", "is_action_enabled", "run_toolchain_action")
 load(":attrs.bzl", "C_HEADER_EXTENSIONS")
+load(
+    ":bridging_header.bzl",
+    "has_bridging_header_flag",
+    "validate_bridging_header_flags",
+)
 load(":explicit_module_map_file.bzl", "write_explicit_swift_module_map_file")
 load(
     ":feature_names.bzl",
@@ -179,6 +184,12 @@ def compile_module_interface(
     """
 
     validate_swift_module_name(module_name)
+    has_bridging_header = has_bridging_header_flag(copts)
+    if has_bridging_header:
+        validate_bridging_header_flags(
+            copts,
+            feature_configuration = feature_configuration,
+        )
     swiftmodule_file = actions.declare_file(
         "{}_outs/{}.swiftmodule".format(target_name, module_name),
     )
@@ -240,6 +251,7 @@ def compile_module_interface(
         cc_compilation_context = merged_compilation_context,
         explicit_swift_module_map_file = explicit_swift_module_map_file,
         genfiles_dir = feature_configuration._genfiles_dir,
+        has_bridging_header = has_bridging_header,
         is_swift = True,
         module_name = module_name,
         source_files = [swiftinterface_file],
@@ -424,6 +436,12 @@ def compile(
         package_name,
         feature_configuration = feature_configuration,
     )
+    has_bridging_header = has_bridging_header_flag(copts)
+    if has_bridging_header:
+        validate_bridging_header_flags(
+            copts,
+            feature_configuration = feature_configuration,
+        )
     effective_package_name = package_name or (
         feature_configuration._label.package if feature_configuration._label else ""
     )
@@ -633,6 +651,7 @@ def compile(
         "experimental_features": experimental_features,
         "explicit_swift_module_map_file": explicit_swift_module_map_file,
         "genfiles_dir": feature_configuration._genfiles_dir,
+        "has_bridging_header": has_bridging_header,
         "is_swift": True,
         "local_defines": local_defines,
         "mixed_module_clang_inputs": incomplete_header_module,

@@ -725,6 +725,56 @@ def debug_settings_test_suite(name, tags = []):
         target_under_test = "@build_bazel_rules_swift//test/fixtures/debug_settings:simple",
     )
 
+    # Verify that bridging-header targets receive `-disable-bridging-pch` and
+    # `-Xcc -working-directory -Xcc .` by default, while non-bridging targets
+    # omit them and an explicit `-enable-bridging-pch` override is respected.
+    fastbuild_action_command_line_test(
+        name = "{}_bridging_header_determinism_flags".format(name),
+        expected_argv = [
+            "-disable-bridging-pch",
+            "-Xcc -working-directory -Xcc .",
+        ],
+        mnemonic = "SwiftCompileModule",
+        tags = all_tags,
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/debug_settings:simple_with_bridging_header",
+    )
+
+    fastbuild_action_command_line_test(
+        name = "{}_internal_bridging_header_determinism_flags".format(name),
+        expected_argv = [
+            "-disable-bridging-pch",
+            "-Xcc -working-directory -Xcc .",
+        ],
+        mnemonic = "SwiftCompileModule",
+        tags = all_tags,
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/debug_settings:simple_with_internal_bridging_header",
+    )
+
+    fastbuild_action_command_line_test(
+        name = "{}_bridging_header_user_overrides".format(name),
+        expected_argv = [
+            "-enable-bridging-pch",
+            "-Xcc -working-directory -Xcc .",
+        ],
+        not_expected_argv = [
+            "-disable-bridging-pch",
+        ],
+        mnemonic = "SwiftCompileModule",
+        tags = all_tags,
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/debug_settings:simple_with_bridging_header_overrides",
+    )
+
+    fastbuild_action_command_line_test(
+        name = "{}_no_bridging_header_determinism_flags".format(name),
+        not_expected_argv = [
+            "-disable-bridging-pch",
+            "-working-directory",
+        ],
+        mnemonic = "SwiftCompileModule",
+        tags = all_tags,
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/debug_settings:simple",
+    )
+
     native.test_suite(
         name = name,
         tags = all_tags,

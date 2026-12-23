@@ -73,6 +73,14 @@ bzl_library(
 )
 
 bzl_library(
+    name = "bridging_header",
+    srcs = ["bridging_header.bzl"],
+    visibility = [
+        "//swift:__subpackages__",
+    ],
+)
+
+bzl_library(
     name = "build_settings",
     srcs = ["build_settings.bzl"],
     deps = ["@bazel_skylib//rules:common_settings"],
@@ -85,6 +93,7 @@ bzl_library(
         ":action_names",
         ":actions",
         ":attrs",
+        ":bridging_header",
         ":explicit_module_map_file",
         ":feature_names",
         ":features",

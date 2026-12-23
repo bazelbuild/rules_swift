@@ -35,6 +35,7 @@ bzl_library(
     deps = [
         ":action_config",
         "//swift/internal:action_names",
+        "//swift/internal:bridging_header",
         "//swift/internal:feature_names",
         "//swift/internal:internal_feature_names",
         "//swift/internal:optimization",

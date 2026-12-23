@@ -28,6 +28,11 @@ load(
     "all_compile_action_names",
 )
 load(
+    "@build_bazel_rules_swift//swift/internal:bridging_header.bzl",
+    "has_bridging_header_flag",
+    "has_bridging_pch_flag",
+)
+load(
     "@build_bazel_rules_swift//swift/internal:feature_names.bzl",
     "SWIFT_FEATURE_CACHEABLE_SWIFTMODULES",
     "SWIFT_FEATURE_CXX_INTEROP",
@@ -575,6 +580,23 @@ def compile_action_configs(
                 SWIFT_FEATURE__USE_C_MODULES,
                 SWIFT_FEATURE__MODULE_HOME_IS_CWD,
             ]],
+        ),
+        # When a compile action imports a bridging header, disable automatic
+        # bridging PCH generation (unless explicitly configured by the user)
+        # and set Clang's working directory to `.`. By default, `swift-driver`
+        # compiles the bridging header into a randomly named `.pch` under
+        # `TMPDIR`, which leaks into indexstore units and causes the frontend
+        # to serialize Clang's absolute `OriginalSourceFileName` into
+        # `.swiftmodule` files. Setting `-Xcc -working-directory -Xcc .` also
+        # keeps `ClangImporter`'s include rewriter from emitting absolute
+        # execution-root paths into `IMPORTED_HEADER_CONTENTS` line markers.
+        ActionConfigInfo(
+            actions = all_compile_action_names(),
+            configurators = [
+                _make_bridging_header_configurator(
+                    additional_swiftc_copts = additional_swiftc_copts,
+                ),
+            ],
         ),
         # Treat paths embedded into .pcm files as workspace-relative, not
         # modulemap-relative.
@@ -1944,6 +1966,31 @@ def _make_wmo_thread_count_configurator(should_check_flags):
             _add_num_threads(args)
 
     return _flag_checking_wmo_thread_count_configurator
+
+def _make_bridging_header_configurator(*, additional_swiftc_copts):
+    """Adds deterministic bridging header flags when a target imports one.
+
+    Precomputes booleans from the toolchain's command-line copts so the
+    returned configurator closure does not retain the flag list.
+    """
+    has_bridging_in_additional = has_bridging_header_flag(additional_swiftc_copts)
+    has_pch_in_additional = has_bridging_pch_flag(additional_swiftc_copts)
+
+    def _bridging_header_configurator(prerequisites, args):
+        if not (
+            has_bridging_in_additional or
+            getattr(prerequisites, "has_bridging_header", False)
+        ):
+            return
+        if not (
+            has_pch_in_additional or
+            has_bridging_pch_flag(prerequisites.user_compile_flags)
+        ):
+            args.add("-disable-bridging-pch")
+        args.add("-Xcc", "-working-directory")
+        args.add("-Xcc", ".")
+
+    return _bridging_header_configurator
 
 def _exclude_swift_incompatible_define(define):
     """A `map_each` helper that excludes a define if it is not Swift-compatible.
