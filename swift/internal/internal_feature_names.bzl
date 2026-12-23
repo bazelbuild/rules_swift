@@ -112,10 +112,10 @@ SWIFT_FEATURE__ENABLE_LIBRARY_EVOLUTION = "swift._enable_library_evolution"
 SWIFT_FEATURE__EMIT_SWIFTINTERFACE = "swift._emit_swiftinterface"
 
 # If enabled, declare `.swiftsourceinfo` files as outputs that Bazel will track.
-# Note that at the time of this writing (Swift 5.10), `.swiftsourceinfo` files
-# are non-deterministic: they contain absolute paths that are not remapped by
-# any of the existing compiler flags. Only enable this feature if such
-# non-determinism does not negatively impact you.
+# When `swift._file_prefix_map` and `swift._supports_prefix_map_sourceinfo` are
+# also enabled, the rules pass `-Xfrontend -prefix-map-sourceinfo` so paths are
+# workspace-relative and `LastModified` timestamps are zeroed for deterministic
+# builds.
 SWIFT_FEATURE__DECLARE_SWIFTSOURCEINFO = "swift._declare_swiftsourceinfo"
 
 # A private feature that is set by the toolchain if a flag enabling WMO was
@@ -148,6 +148,11 @@ SWIFT_FEATURE__SUPPORTS_CONST_GATHER_PROTOCOLS_LIST = "swift._supports_const_gat
 # `-debug-module-path` driver flag (Swift 6.4 and above). Users should never
 # manually enable, disable, or query this feature.
 SWIFT_FEATURE__SUPPORTS_DEBUG_MODULE_PATH = "swift._supports_debug_module_path"
+
+# A private feature that is set by the toolchain if it supports the
+# `-prefix-map-sourceinfo` frontend flag. Users should never manually enable,
+# disable, or query this feature.
+SWIFT_FEATURE__SUPPORTS_PREFIX_MAP_SOURCEINFO = "swift._supports_prefix_map_sourceinfo"
 
 # If enabled, passes `-Xcc -std=gnu2x` to actions that invoke ClangImporter so
 # C and Objective-C headers are parsed in C23 (`gnu2x`) mode.

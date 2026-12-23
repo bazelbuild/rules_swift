@@ -58,6 +58,28 @@ swift_library(
     tags = FIXTURE_TAGS,
 )
 
+swift_library(
+    name = "simple_with_swiftsourceinfo",
+    srcs = ["Empty.swift"],
+    features = [
+        "swift.compile_in_parallel",
+        "swift._declare_swiftsourceinfo",
+        "swift._supports_prefix_map_sourceinfo",
+    ],
+    tags = FIXTURE_TAGS,
+)
+
+swift_library(
+    name = "simple_with_swiftsourceinfo_unsupported",
+    srcs = ["Empty.swift"],
+    features = [
+        "swift.compile_in_parallel",
+        "swift._declare_swiftsourceinfo",
+        "-swift._supports_prefix_map_sourceinfo",
+    ],
+    tags = FIXTURE_TAGS,
+)
+
 swift_binary(
     name = "binary",
     tags = FIXTURE_TAGS,

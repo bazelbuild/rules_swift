@@ -50,6 +50,7 @@ load(
     "@build_bazel_rules_swift//swift/internal:internal_feature_names.bzl",
     "SWIFT_FEATURE__COVERAGE",
     "SWIFT_FEATURE__DBG",
+    "SWIFT_FEATURE__DECLARE_SWIFTSOURCEINFO",
     "SWIFT_FEATURE__EMIT_C_MODULE",
     "SWIFT_FEATURE__EMIT_SWIFTINTERFACE",
     "SWIFT_FEATURE__ENABLE_BATCH_MODE",
@@ -68,6 +69,7 @@ load(
     "SWIFT_FEATURE__STD_GNU2X",
     "SWIFT_FEATURE__SUPPORTS_CONST_GATHER_PROTOCOLS_LIST",
     "SWIFT_FEATURE__SUPPORTS_DEBUG_MODULE_PATH",
+    "SWIFT_FEATURE__SUPPORTS_PREFIX_MAP_SOURCEINFO",
     "SWIFT_FEATURE__SYSTEM_MODULE",
     "SWIFT_FEATURE__USE_C_MODULES",
     "SWIFT_FEATURE__USE_EXPLICIT_SWIFT_MODULE_MAP",
@@ -463,6 +465,24 @@ def compile_action_configs(
                 add_arg("-Xwrapped-swift=-file-prefix-pwd-is-dot"),
             ],
             features = [SWIFT_FEATURE__FILE_PREFIX_MAP],
+        ),
+
+        # Apply `-file-prefix-map` to `.swiftsourceinfo` source paths and zero
+        # `LastModified` timestamps when declaring `.swiftsourceinfo` outputs
+        # on toolchains that support `-prefix-map-sourceinfo`.
+        ActionConfigInfo(
+            actions = [
+                SWIFT_ACTION_COMPILE,
+                SWIFT_ACTION_COMPILE_MODULE,
+            ],
+            configurators = [
+                add_arg("-Xfrontend", "-prefix-map-sourceinfo"),
+            ],
+            features = [[
+                SWIFT_FEATURE__FILE_PREFIX_MAP,
+                SWIFT_FEATURE__DECLARE_SWIFTSOURCEINFO,
+                SWIFT_FEATURE__SUPPORTS_PREFIX_MAP_SOURCEINFO,
+            ]],
         ),
     ]
 

@@ -691,6 +691,40 @@ def debug_settings_test_suite(name, tags = []):
         target_under_test = "@build_bazel_rules_swift//test/fixtures/debug_settings:simple_implicit_modules",
     )
 
+    # Verify that `-Xfrontend -prefix-map-sourceinfo` is passed when declaring
+    # `.swiftsourceinfo` outputs with file prefix mapping on a toolchain that
+    # supports the flag, and omitted otherwise.
+    fastbuild_action_command_line_test(
+        name = "{}_swiftsourceinfo_prefix_map".format(name),
+        expected_argv = [
+            "-Xwrapped-swift=-file-prefix-pwd-is-dot",
+            "-Xfrontend -prefix-map-sourceinfo",
+        ],
+        mnemonic = "SwiftCompileModule",
+        tags = all_tags,
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/debug_settings:simple_with_swiftsourceinfo",
+    )
+
+    fastbuild_action_command_line_test(
+        name = "{}_swiftsourceinfo_prefix_map_unsupported".format(name),
+        not_expected_argv = [
+            "-prefix-map-sourceinfo",
+        ],
+        mnemonic = "SwiftCompileModule",
+        tags = all_tags,
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/debug_settings:simple_with_swiftsourceinfo_unsupported",
+    )
+
+    fastbuild_action_command_line_test(
+        name = "{}_no_swiftsourceinfo_prefix_map".format(name),
+        not_expected_argv = [
+            "-prefix-map-sourceinfo",
+        ],
+        mnemonic = "SwiftCompileModule",
+        tags = all_tags,
+        target_under_test = "@build_bazel_rules_swift//test/fixtures/debug_settings:simple",
+    )
+
     native.test_suite(
         name = name,
         tags = all_tags,
