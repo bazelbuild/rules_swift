@@ -220,6 +220,28 @@ struct TestRunnerTests {
     #expect(shardedCollector.testsInCurrentShard == [DummyTestItem(testIdentifier: "SuiteA/test2")])
   }
 
+  @Test func `ShardingFilteringTestCollector.addTests assigns shards independently of input order`()
+    throws
+  {
+    let items = (0..<20).map { DummyTestItem(testIdentifier: "Suite/test\($0)()") }
+    let shardCount = 3
+    var shardsByTest: [String: [Int]] = [:]
+    for shardIndex in 0..<shardCount {
+      // Each shard sees the tests in a different order, as happens when swift-testing lists them
+      // from a `Set` in separate processes.
+      var collector = try ShardingFilteringTestCollector<DummyTestItem>(environment: [
+        "TEST_TOTAL_SHARDS": String(shardCount),
+        "TEST_SHARD_INDEX": String(shardIndex),
+      ])
+      collector.addTests(items.shuffled())
+      for item in collector.testsInCurrentShard {
+        shardsByTest[item.testIdentifier, default: []].append(shardIndex)
+      }
+    }
+    #expect(shardsByTest.count == items.count)
+    #expect(shardsByTest.values.allSatisfy { $0.count == 1 })
+  }
+
   @Test func `ShardingFilteringTestCollector rejects invalid environment variables`() {
     #expect(throws: (any Error).self) {
       try ShardingFilteringTestCollector<DummyTestItem>(environment: [

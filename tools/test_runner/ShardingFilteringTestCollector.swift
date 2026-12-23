@@ -117,6 +117,19 @@ package struct ShardingFilteringTestCollector<Test: Testable> {
     self.seenTestCount += 1
   }
 
+  /// Adds the given tests to the collector in a deterministic order (sorted by test identifier).
+  ///
+  /// Shards are assigned by the position of each test in the order the tests are added, and each
+  /// shard runs in its own process. Use this method instead of `addTest(_:)` when the order in
+  /// which tests are discovered is not guaranteed to be the same in every process (for example,
+  /// swift-testing's `Test.all` is backed by a `Set`); otherwise, different shards could disagree
+  /// about which tests they own, causing some tests to run in several shards and others in none.
+  package mutating func addTests(_ tests: some Sequence<Test>) {
+    for test in tests.sorted(by: { $0.testIdentifier < $1.testIdentifier }) {
+      addTest(test)
+    }
+  }
+
   /// Returns `true` if the given test identifier matches the `--test_filter` regular expression.
   private func isIncludedByFilter(_ testIdentifier: String) -> Bool {
     guard let filter = self.filter else { return true }

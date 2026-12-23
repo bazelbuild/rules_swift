@@ -85,6 +85,7 @@ public final class SwiftTestingRunner: Sendable {
     var collector = try ShardingFilteringTestCollector<Test>()
     let requiredTags = SwiftTestingRunner.requiredTags(from: ProcessInfo.processInfo.environment)
     let selectedTests: [Test]?
+    var discoveredTests: [Test] = []
 
     // We have to do this even when we're not sharding to filtering because we need to know which of
     // the tests are actually suites (so that we don't include them in our xUnit results).
@@ -94,10 +95,13 @@ public final class SwiftTestingRunner: Sendable {
         discoveredSuites.withLock { $0.insert(suiteID) }
       case .test(let test):
         if requiredTags.isEmpty || !requiredTags.isDisjoint(with: test.tags) {
-          collector.addTest(test)
+          discoveredTests.append(test)
         }
       }
     }
+    // swift-testing lists tests in an unspecified order that can differ between processes, so the
+    // collector must sort them before assigning shards.
+    collector.addTests(discoveredTests)
     if collector.willShardOrFilter || !requiredTags.isEmpty {
       selectedTests = collector.testsInCurrentShard
     } else {
