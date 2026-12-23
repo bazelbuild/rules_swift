@@ -816,6 +816,7 @@ int SwiftRunner::Run(std::ostream& stdout_stream, std::ostream& stderr_stream) {
   }
 
   if (!macro_expansion_dir_.empty()) {
+    CleanMacroExpansionDir();
     RemapMacroExpansionPaths();
   }
 
@@ -934,16 +935,18 @@ bool SwiftRunner::ProcessArgument(
 
       macro_expansion_dir_ = temp_dir;
 
-      // By default, the compiler creates a directory under the system temp
-      // directory to hold macro expansions. The underlying LLVM API lets us
-      // customize this location by setting `TMPDIR` in the environment, so this
-      // lets us redirect those files to a deterministic location. A pull
-      // request like https://github.com/apple/swift/pull/67184 would let us do
-      // the same thing without this trick, but it hasn't been merged.
+      // By default, the compiler creates a `swift-generated-sources` directory
+      // under the system temp directory to hold macro expansions. The
+      // underlying LLVM API lets us customize this location by setting `TMPDIR`
+      // in the environment, so this lets us redirect those files to a
+      // deterministic location. A pull request like
+      // https://github.com/apple/swift/pull/67184 would let us do the same
+      // thing without this trick, but it hasn't been merged.
       //
-      // For now, this is the only major use of `TMPDIR` by the compiler, so we
-      // can do this without other stuff that we don't want moving there. We may
-      // need to revisit this logic if that changes.
+      // Because `swift-driver` also creates its own scratch directories under
+      // `TMPDIR` (and skips removing them when it `exec()`s a single-job
+      // compilation in place), `CleanMacroExpansionDir()` strips anything other
+      // than `swift-generated-sources` after the compiler exits.
       job_env_["TMPDIR"] =
           absl::StrCat(get_current_directory_(), "/", temp_dir);
       return true;
@@ -1377,6 +1380,35 @@ void SwiftRunner::ProcessDiagnostics(absl::string_view stderr_output,
     } else {
       stderr_stream << line << std::endl;
     }
+  }
+}
+
+void SwiftRunner::CleanMacroExpansionDir() {
+  if (macro_expansion_dir_.empty()) {
+    return;
+  }
+
+  std::error_code ec;
+  if (!std::filesystem::exists(macro_expansion_dir_, ec) || ec) {
+    return;
+  }
+
+  // Collect entries before removing them so we don't mutate the directory while
+  // iterating it.
+  std::vector<std::filesystem::path> entries_to_remove;
+  for (std::filesystem::directory_iterator it(macro_expansion_dir_, ec), end;
+       it != end && !ec; it.increment(ec)) {
+    if (ec) {
+      break;
+    }
+    if (it->path().filename() != "swift-generated-sources") {
+      entries_to_remove.push_back(it->path());
+    }
+  }
+
+  for (const std::filesystem::path& entry : entries_to_remove) {
+    ec.clear();
+    std::filesystem::remove_all(entry, ec);
   }
 }
 

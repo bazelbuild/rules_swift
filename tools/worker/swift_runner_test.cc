@@ -279,6 +279,52 @@ TEST(SwiftRunnerTest, RemapMacroExpansionPathsReplacesCwdWithDot) {
   EXPECT_EQ(ReadFile(file3_path), "prefix ./a middle ./b suffix\n");
 }
 
+TEST(SwiftRunnerTest,
+     CleanMacroExpansionDirRemovesNonGeneratedSourcesEntries) {
+  std::unique_ptr<TempDirectory> temp_dir =
+      TempDirectory::Create("macro_expansion_clean_test.XXXXXX");
+  ASSERT_NE(temp_dir, nullptr);
+
+  std::string generated_dir =
+      absl::StrCat(temp_dir->GetPath(), "/swift-generated-sources");
+  ASSERT_TRUE(MakeDirs(generated_dir, S_IRWXU).ok());
+  std::string macro_file =
+      absl::StrCat(generated_dir, "/@__swiftmacro_foo.swift");
+  {
+    std::ofstream f(macro_file);
+    f << "// expanded macro\n";
+  }
+
+  std::string leaked_tmp_dir =
+      absl::StrCat(temp_dir->GetPath(), "/TemporaryDirectory.dmUrYM");
+  ASSERT_TRUE(MakeDirs(leaked_tmp_dir, S_IRWXU).ok());
+  {
+    std::ofstream f(absl::StrCat(leaked_tmp_dir, "/supplementaryOutputs-1"));
+    f << "outputs\n";
+  }
+
+  std::string stray_file = absl::StrCat(temp_dir->GetPath(), "/stray.tmp");
+  {
+    std::ofstream f(stray_file);
+    f << "scratch\n";
+  }
+
+  SwiftRunner runner(
+      {"swiftc", absl::StrCat("-Xwrapped-swift=-macro-expansion-dir=",
+                              temp_dir->GetPath())},
+      /*force_response_file=*/false,
+      /*get_current_directory=*/GetCurrentDirectoryForTest,
+      /*job_env=*/GetJobEnvForTest());
+
+  runner.CleanMacroExpansionDir();
+
+  EXPECT_TRUE(PathExists(temp_dir->GetPath()));
+  EXPECT_TRUE(PathExists(generated_dir));
+  EXPECT_TRUE(PathExists(macro_file));
+  EXPECT_FALSE(PathExists(leaked_tmp_dir));
+  EXPECT_FALSE(PathExists(stray_file));
+}
+
 TEST(CompilationPlanTest, ModuleJobs) {
   std::string driver_output =
       "swift-frontend -emit-module -o MyModule.swiftmodule MyModule.swift\n"
@@ -1189,6 +1235,47 @@ TEST(SwiftRunnerTest,
   EXPECT_THAT(stderr_stream.str(),
               HasSubstr(absl::StrCat(cwd, "/", kFallbackTmpDir)));
   EXPECT_THAT(stderr_stream.str(), HasSubstr("is not writable"));
+}
+
+TEST(SwiftRunnerTest, RunCleansAndRemapsMacroExpansionDir) {
+  std::unique_ptr<TempDirectory> temp_dir =
+      TempDirectory::Create("macro_expansion_run_test.XXXXXX");
+  ASSERT_NE(temp_dir, nullptr);
+
+  std::string mock_swiftc = WriteExecutableScript(
+      temp_dir->GetPath(), "mock_swiftc.sh",
+      "mkdir -p \"$TMPDIR/swift-generated-sources\"\n"
+      "printf '// original-source-range: %s/pkg/Foo.swift:1:2\\n' "
+      "\"$(pwd -P)\""
+      " > \"$TMPDIR/swift-generated-sources/@__swiftmacro_Foo.swift\"\n"
+      "mkdir -p \"$TMPDIR/TemporaryDirectory.1gbKUd\"\n"
+      "printf 'scratch\\n' > "
+      "\"$TMPDIR/TemporaryDirectory.1gbKUd/supplementaryOutputs-1\"\n");
+
+  ScopedCurrentDirectory scoped_cwd(std::string(temp_dir->GetPath()));
+  ASSERT_TRUE(scoped_cwd.ok());
+
+  std::string macro_dir = "macros.macro-expansions";
+  SwiftRunner runner(
+      {mock_swiftc, absl::StrCat("-Xwrapped-swift=-macro-expansion-dir=",
+                                 macro_dir)},
+      /*force_response_file=*/false);
+
+  std::ostringstream stdout_stream;
+  std::ostringstream stderr_stream;
+  EXPECT_THAT(runner.Run(stdout_stream, stderr_stream), Eq(0));
+  EXPECT_THAT(stderr_stream.str(), Eq(""));
+
+  std::string macro_file = absl::StrCat(
+      macro_dir, "/swift-generated-sources/@__swiftmacro_Foo.swift");
+  EXPECT_TRUE(PathExists(macro_file));
+  EXPECT_FALSE(
+      PathExists(absl::StrCat(macro_dir, "/TemporaryDirectory.1gbKUd")));
+
+  std::ifstream in(macro_file);
+  std::string content((std::istreambuf_iterator<char>(in)),
+                      std::istreambuf_iterator<char>());
+  EXPECT_THAT(content, Eq("// original-source-range: ./pkg/Foo.swift:1:2\n"));
 }
 
 }  // namespace

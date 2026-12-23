@@ -369,6 +369,14 @@ class SwiftRunner {
   bool GetDisableSkipNonInlinableFunctionBodies() const {
     return disable_skip_non_inlinable_function_bodies_;
   }
+  // Removes any top-level entries in `macro_expansion_dir_` other than
+  // `swift-generated-sources`. Because `TMPDIR` points at the macro expansion
+  // directory, `swift-driver` can leave behind randomly named scratch
+  // directories (for example, `TemporaryDirectory.XXXXXX`) when it `exec()`s a
+  // single-job compilation in place; stripping everything else keeps the
+  // declared output directory deterministic.
+  void CleanMacroExpansionDir();
+
   // Recursively scans the macro expansion directory (if one was specified) and
   // normalizes absolute working directory paths in `// original-source-range:`
   // comments to `.` so macro expansion archives are deterministic across remote
