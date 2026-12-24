@@ -39,13 +39,13 @@ config_setting(
 bool_flag(
     name = "local_toolchains",
     build_setting_default = True,
-    visibility = ["//visibility:public"],
+    visibility = ["//visibility:private"],
 )
 
 config_setting(
     name = "local_toolchains_enabled",
     flag_values = {":local_toolchains": "true"},
-    visibility = ["//visibility:public"],
+    visibility = ["//visibility:private"],
 )
 
 toolchain(
