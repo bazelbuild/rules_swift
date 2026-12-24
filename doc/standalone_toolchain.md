@@ -276,3 +276,19 @@ resolution — no per-target configuration is needed.
 This is independent of the macOS `--action_env=TOOLCHAINS=…` mechanism
 described in the top-level README, which selects between Xcode-managed
 toolchains rather than between hermetic Bazel-managed ones.
+
+### Turning off the host's toolchain
+
+On Linux and Windows, `rules_swift` also registers a toolchain configured from
+the `swiftc` it finds on the host's `PATH`. If no standalone toolchain matches
+a build's platforms, Bazel can select that one instead. To keep the
+host-configured toolchains out of toolchain resolution, add this to your
+`.bazelrc`:
+
+```
+common --@rules_swift//swift/toolchains:local_toolchains=false
+```
+
+A build that no registered toolchain matches then fails instead of using the
+host's Swift. The flag is on by default, and does not affect the Xcode
+toolchains.
