@@ -55,6 +55,20 @@ def symbol_graphs_test_suite(name, tags = []):
         target_under_test = "//test/fixtures/symbol_graphs:some_module_symbol_graph",
     )
 
+    # Verify that extraction finds the standard library of a Swift SDK, whose
+    # resource directory isn't the host toolchain's.
+    directory_test(
+        name = "{}_extract_rule_finds_swift_sdk_standard_library".format(name),
+        expected_directories = {
+            "test/fixtures/symbol_graphs/some_module_symbol_graph.symbolgraphs": [
+                "SomeModule.symbols.json",
+                "SomeModule@Swift.symbols.json",
+            ],
+        },
+        tags = all_tags,
+        target_under_test = "//test/fixtures/symbol_graphs:some_module_symbol_graph_wasm",
+    )
+
     # TODO: ideally this tests the contents of the json file(s) to ensure
     # the extension block symbols are present, but requires a json content test which
     # is not yet implemented.
