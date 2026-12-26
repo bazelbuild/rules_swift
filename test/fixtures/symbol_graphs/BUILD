@@ -99,3 +99,20 @@ transition_binary(
         "swift.use_explicit_swift_module_map",
     ],
 )
+
+# The WASI standard library is in a Swift SDK, not in the host toolchain that
+# `swift-symbolgraph-extract` comes from.
+transition_binary(
+    name = "some_module_symbol_graph_wasm",
+    platform = "//test/fixtures/symbol_graphs:wasm32-wasip1",
+    tags = FIXTURE_TAGS,
+    target = ":some_module_symbol_graph",
+)
+
+platform(
+    name = "wasm32-wasip1",
+    constraint_values = [
+        "@platforms//cpu:wasm32",
+        "@platforms//os:wasi",
+    ],
+)

@@ -359,6 +359,23 @@ def _all_action_configs(
                 ),
             )
 
+    # `additional_swiftc_copts` only reach compile actions. Symbol graph
+    # extraction loads the same standard library, so a toolchain whose resource
+    # directory isn't the one beside its tools (such as a Swift SDK's) has to
+    # pass it there too.
+    resource_dir_opts = [
+        opt
+        for opt in additional_swiftc_copts
+        if opt.startswith("-Xwrapped-swift=-resource-dir=")
+    ]
+    if resource_dir_opts:
+        action_configs.append(
+            ActionConfigInfo(
+                actions = [SWIFT_ACTION_SYMBOL_GRAPH_EXTRACT],
+                configurators = [add_arg(opt) for opt in resource_dir_opts],
+            ),
+        )
+
     action_configs.extend(all_actions_action_configs())
     action_configs.extend(
         compile_action_configs(
