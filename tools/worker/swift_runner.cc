@@ -42,6 +42,30 @@
 #include "tools/worker/output_file_map.h"
 #include "tools/worker/pcm_hermetic_runner.h"
 
+std::string QuoteForResponseFile(const std::string& arg) {
+  std::string result = "\"";
+#if defined(_WIN32)
+  size_t backslashes = 0;
+  for (auto ch : arg) {
+    if (ch == '"') {
+      result.append(backslashes + 1, '\\');
+    }
+    backslashes = ch == '\\' ? backslashes + 1 : 0;
+    result.push_back(ch);
+  }
+  result.append(backslashes, '\\');
+#else
+  for (auto ch : arg) {
+    if (ch == '"' || ch == '\\') {
+      result.push_back('\\');
+    }
+    result.push_back(ch);
+  }
+#endif
+  result.push_back('"');
+  return result;
+}
+
 bool ArgumentEnablesWMO(const std::string& arg) {
   return arg == "-wmo" || arg == "-whole-module-optimization" ||
          arg == "-force-single-frontend-invocation";
@@ -77,14 +101,7 @@ static std::unique_ptr<TempFile> WriteResponseFile(
     // When Clang/Swift write out a response file to communicate from driver to
     // frontend, they just quote every argument to be safe; we duplicate that
     // instead of trying to be "smarter" and only quoting when necessary.
-    response_file_stream << '"';
-    for (auto ch : arg) {
-      if (ch == '"' || ch == '\\') {
-        response_file_stream << '\\';
-      }
-      response_file_stream << ch;
-    }
-    response_file_stream << "\"\n";
+    response_file_stream << QuoteForResponseFile(arg) << '\n';
   }
 
   response_file_stream.close();

@@ -239,5 +239,17 @@ TEST_F(SwiftRunnerTest, FailsIfResponseFileCannotBeWritten) {
 }
 #endif
 
+TEST(QuoteForResponseFileTest, QuotesForThePlatform) {
+  EXPECT_EQ(QuoteForResponseFile("a b"), "\"a b\"");
+#if defined(_WIN32)
+  EXPECT_EQ(QuoteForResponseFile("C:\\a\\b.swift"), "\"C:\\a\\b.swift\"");
+  EXPECT_EQ(QuoteForResponseFile("C:\\a\\"), "\"C:\\a\\\\\"");
+  EXPECT_EQ(QuoteForResponseFile("-DA=\\\"b\""), "\"-DA=\\\\\\\"b\\\"\"");
+#else
+  EXPECT_EQ(QuoteForResponseFile("a\\b"), "\"a\\\\b\"");
+  EXPECT_EQ(QuoteForResponseFile("-DA=\"b\""), "\"-DA=\\\"b\\\"\"");
+#endif
+}
+
 }  // namespace
 }  // namespace bazel_rules_swift

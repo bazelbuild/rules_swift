@@ -30,6 +30,10 @@
 // optimization in the compiler.
 extern bool ArgumentEnablesWMO(const std::string& arg);
 
+// Quotes an argument for a response file. On Windows the Swift tools use the
+// Microsoft C runtime rules, where a backslash only escapes before a quote.
+std::string QuoteForResponseFile(const std::string& arg);
+
 // Handles spawning the Swift compiler driver, making any required substitutions
 // of the command line arguments (for example, Bazel's magic Xcode placeholder
 // strings).
