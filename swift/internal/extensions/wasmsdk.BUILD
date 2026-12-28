@@ -32,7 +32,6 @@ swift_toolchain(
     copts = [
         "-Xwrapped-swift=-resource-dir=" + _RESOURCE_DIR,
     ],
-    implicit_deps = {implicit_deps},
     features = [
         "swift.module_map_no_private_headers",
         "swift.no_embed_debug_module",
@@ -41,6 +40,7 @@ swift_toolchain(
         "swift.no_entry_point_rename",
         "swift.use_autolink_extract",
     ],
+    implicit_deps = {implicit_deps},
     linker_inputs = [":sdk_files"],
     # The runtime objects and libraries that `swiftc` would add when linking a
     # static executable for WASI; see `swift_static/wasi/static-executable-args.lnk`

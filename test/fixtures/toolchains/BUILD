@@ -1,8 +1,8 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load(
     "//swift/toolchains:swift_toolchain.bzl",
     "swift_toolchain",
 )
-load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("//test/fixtures:common.bzl", "FIXTURE_TAGS", "forward_swift_toolchain_info")
 
 exports_files(["fake_swift_driver.sh"])
