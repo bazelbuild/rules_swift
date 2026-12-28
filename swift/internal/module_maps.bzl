@@ -83,6 +83,7 @@ def write_module_map(
             header_file = file,
             relative_to_dir = relative_to_dir,
             back_to_root_path = back_to_root_path,
+            output_root_path = module_map_file.root.path,
         )
 
     def _relativized_header_paths_with_exclusion(
@@ -150,7 +151,7 @@ def write_module_map(
         output = module_map_file,
     )
 
-def _header_path(header_file, relative_to_dir, back_to_root_path):
+def _header_path(header_file, relative_to_dir, back_to_root_path, output_root_path):
     """Returns the path to a header file to be written in the module map.
 
     Args:
@@ -164,6 +165,8 @@ def _header_path(header_file, relative_to_dir, back_to_root_path):
             that should be used to return from the module map's directory to the
             workspace root. This should be `None` if `relative_to_dir` is
             `None`.
+        output_root_path: The path of the output root that contains the module
+            map.
 
     Returns:
         The path to the header file, relative to either the workspace or the
@@ -181,6 +184,14 @@ def _header_path(header_file, relative_to_dir, back_to_root_path):
     # below.
     if header_file.dirname == relative_to_dir:
         return header_file.basename
+
+    # Don't name the output root that a generated header shares with the module
+    # map, so that the module map is also valid for a path mapped action.
+    if header_file.root.path == output_root_path:
+        return (
+            back_to_root_path.removeprefix("../" * len(output_root_path.split("/"))) +
+            header_file.path.removeprefix(output_root_path + "/")
+        )
 
     # Otherwise, since the module map is generated, we need to get the full path
     # to it rather than just its short path (that is, the path starting with
