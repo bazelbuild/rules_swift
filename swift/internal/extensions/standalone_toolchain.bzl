@@ -77,18 +77,19 @@ def _standalone_toolchain_impl(repository_ctx):
         if repository_ctx.os.name != "mac os x":
             fail("Swift MacOS toolchain cannot be extracted on Linux")
 
+        # The tar of macOS reads the package and the compressed payload in it, so
+        # the payload is never written to disk. Without pipefail a truncated
+        # payload would leave an incomplete toolchain behind.
         _run(repository_ctx, [
-            "pkgutil",
-            "--expand",
-            filename,
-            "tmp",
-        ])
-        payload_path = "tmp/{}/Payload".format(filename.replace(".pkg", "-package.pkg"))
-        _run(repository_ctx, [
-            "sh",
+            "/bin/bash",
+            "-o",
+            "pipefail",
             "-c",
-            "gunzip -c {} | cpio -idm".format(payload_path),
+            "/usr/bin/tar -xOf \"$1\" '*.pkg/Payload' | /usr/bin/tar -xf -",
+            "extract_pkg",
+            filename,
         ])
+        repository_ctx.delete(filename)
     else:
         repository_ctx.extract(
             archive = filename,
