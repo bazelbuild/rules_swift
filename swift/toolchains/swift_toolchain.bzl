@@ -473,7 +473,11 @@ def _swift_unix_linkopts_cc_info(
         "-lstdc++",
         "-lrt",
         "-ldl",
+        # A C++ toolchain that links compiler-rt instead of libgcc ignores the
+        # flag, and Clang would warn about that on every link.
+        "--start-no-unused-arguments",
         "-static-libgcc",
+        "--end-no-unused-arguments",
     ]
 
     dynamic_platform_lib_dir = "{toolchain_root}/lib/swift/{os}".format(
