@@ -895,7 +895,7 @@ def _swift_toolchain_impl(ctx):
             fail("unsupported arch `{}`".format(ctx.attr.arch))
 
         xctest = paths.normalize(paths.join(ctx.attr.sdkroot, "..", "..", "Library", "XCTest-{}".format(ctx.attr.xctest_version), "usr", bindir))
-        path = xctest + ";" + ctx.attr.env["Path"]
+        path = ";".join([p for p in [xctest, ctx.attr.env.get("Path", "")] if p])
         if ctx.attr.swift_testing_version:
             # Installers put Testing's DLLs in usr/<bindir> or plain usr/bin.
             testing = paths.normalize(paths.join(ctx.attr.sdkroot, "..", "..", "Library", "Testing-{}".format(ctx.attr.swift_testing_version), "usr"))
