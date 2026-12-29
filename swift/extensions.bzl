@@ -73,6 +73,7 @@ def _setup_android_sdk(*, tag, toolchain_name, swift_version, platforms, swift_s
         repository_name = "{}_android_sdk_{}".format(toolchain_name, platform)
         swift_android_sdk_repository(
             name = repository_name,
+            implicit_deps = [str(label) for label in tag.implicit_deps],
             paired_swiftc = "@{}_{}//:usr/bin/swiftc".format(toolchain_name, platform),
             sha256 = sha256,
             swift_version = swift_version,
@@ -113,6 +114,7 @@ def _setup_wasm_sdk(*, tag, toolchain_name, swift_version, platforms, swift_sdk_
         repository_name = "{}_wasm_sdk_{}".format(toolchain_name, platform)
         swift_wasm_sdk_repository(
             name = repository_name,
+            implicit_deps = [str(label) for label in tag.implicit_deps],
             sha256 = sha256,
             swift_version = swift_version,
             toolchain_repo = "{}_{}".format(toolchain_name, platform),
@@ -230,6 +232,17 @@ def _standalone_toolchain_impl(module_ctx):
 
 _android_sdk = tag_class(
     attrs = {
+        "implicit_deps": attr.label_list(
+            doc = """\
+Libraries added to every Swift target built for Android as implicit
+dependencies, as an SDK's libraries are (`swift_toolchain`'s `implicit_deps`):
+a library may import their modules without naming them in its `deps`. A target
+with the `swift.no_toolchain_implicit_deps` feature enabled doesn't receive
+them. Swift libraries among them must be built in a configuration in which
+these are empty, or their dependency on the toolchain is a cycle
+(`swift_toolchain`'s `implicit_deps`).
+""",
+        ),
         "sha256": attr.string(
             doc = """\
 The expected SHA-256 of the SDK artifact bundle. May be omitted for Swift
@@ -251,6 +264,17 @@ defines Swift toolchains targeting Android.
 
 _wasm_sdk = tag_class(
     attrs = {
+        "implicit_deps": attr.label_list(
+            doc = """\
+Libraries added to every Swift target built for WebAssembly as implicit
+dependencies, as an SDK's libraries are (`swift_toolchain`'s `implicit_deps`):
+a library may import their modules without naming them in its `deps`. A target
+with the `swift.no_toolchain_implicit_deps` feature enabled doesn't receive
+them. Swift libraries among them must be built in a configuration in which
+these are empty, or their dependency on the toolchain is a cycle
+(`swift_toolchain`'s `implicit_deps`).
+""",
+        ),
         "sha256": attr.string(
             doc = """\
 The expected SHA-256 of the SDK artifact bundle. May be omitted for Swift

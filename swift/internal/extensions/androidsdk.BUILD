@@ -43,6 +43,7 @@ swift_tools(
             "swift.use_autolink_extract",
             "swift.use_module_wrap",
         ],
+        implicit_deps = {implicit_deps},
         linker_inputs = [":sdk_files"],
         # Swift defines linkopts for android in
         # `swift_static-{arch}/android/static-stdlib-args.lnk`, we add the ones
