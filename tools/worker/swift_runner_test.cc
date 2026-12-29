@@ -14,8 +14,15 @@
 
 #include "tools/worker/swift_runner.h"
 
+#if !defined(_WIN32)
+#include <signal.h>
+#include <sys/resource.h>
+#endif
+
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -208,6 +215,29 @@ TEST_F(SwiftRunnerTest, ExplicitXcodeMapsCoverBothPathSpellings) {
     }
   }
 }
+
+#if !defined(_WIN32)
+TEST_F(SwiftRunnerTest, FailsIfResponseFileCannotBeWritten) {
+  SwiftRunner runner({"/usr/bin/true", "-some-argument"}, "");
+  std::ostringstream stderr_stream;
+
+  // With a file size limit of zero, files can be created but not written to, as
+  // on a full disk.
+  rlimit old_limit;
+  ASSERT_EQ(::getrlimit(RLIMIT_FSIZE, &old_limit), 0);
+  rlimit no_writes = old_limit;
+  no_writes.rlim_cur = 0;
+  auto old_handler = ::signal(SIGXFSZ, SIG_IGN);
+  ASSERT_EQ(::setrlimit(RLIMIT_FSIZE, &no_writes), 0);
+  int exit_code = runner.Run(&stderr_stream, /*stdout_to_stderr=*/true);
+  ASSERT_EQ(::setrlimit(RLIMIT_FSIZE, &old_limit), 0);
+  ::signal(SIGXFSZ, old_handler);
+
+  EXPECT_EQ(exit_code, EXIT_FAILURE);
+  EXPECT_THAT(stderr_stream.str(),
+              ::testing::HasSubstr("Could not write response file"));
+}
+#endif
 
 }  // namespace
 }  // namespace bazel_rules_swift
