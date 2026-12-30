@@ -33,6 +33,7 @@ def _normalize_android_arm_test(ctx):
         ("arm-linux-androideabi", "armv7-linux-androideabi"),
         ("armv7a-unknown-linux-androideabi21", "armv7a-unknown-linux-androideabi21"),
         ("aarch64-unknown-linux-android28", "aarch64-unknown-linux-android28"),
+        ("aarch64-linux-android28", "aarch64-linux-android28"),
         ("arm-unknown-linux-gnueabihf", "arm-unknown-linux-gnueabihf"),
     ):
         asserts.equals(
@@ -45,9 +46,28 @@ def _normalize_android_arm_test(ctx):
 
 normalize_android_arm_test = unittest.make(_normalize_android_arm_test)
 
+def _normalize_missing_vendor_test(ctx):
+    env = unittest.begin(ctx)
+
+    for triple, expected in (
+        ("x86_64-linux-gnu", "x86_64-unknown-linux-gnu"),
+        ("aarch64-linux-gnu", "aarch64-unknown-linux-gnu"),
+        ("x86_64-unknown-linux-gnu", "x86_64-unknown-linux-gnu"),
+    ):
+        asserts.equals(
+            env,
+            expected,
+            target_triples.str(target_triples.normalize_for_swift(target_triples.parse(triple))),
+        )
+
+    return unittest.end(env)
+
+normalize_missing_vendor_test = unittest.make(_normalize_missing_vendor_test)
+
 def target_triples_test_suite(name):
     return unittest.suite(
         name,
         normalize_windows_vendor_test,
         normalize_android_arm_test,
+        normalize_missing_vendor_test,
     )

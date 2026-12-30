@@ -173,6 +173,11 @@ def _parse(triple_string):
             it was present. This component may be `None`.
     """
     components = triple_string.split("-")
+
+    # GNU names such as `x86_64-linux-gnu` leave out the vendor. So do the NDK's,
+    # but the Android toolchain passes those on unchanged.
+    if len(components) == 3 and components[1] == "linux" and not components[2].startswith("android"):
+        components.insert(1, "unknown")
     if len(components) < 3:
         fail("Invalid target triple: {}, this likely means you're using the wrong CC toolchain, make sure you include apple_support in your project".format(triple_string))
     return _make(
