@@ -31,6 +31,7 @@ set -euxo pipefail
 
 # inputs
 executable="%executable%"
+expected_premature_exit="%expected_premature_exit%"
 expected_return_code="%expected_return_code%"
 expected_logs=%expected_logs%
 not_expected_logs=%not_expected_logs%
@@ -39,6 +40,7 @@ not_expected_logs=%not_expected_logs%
 tmp_dir=$(mktemp -d)
 trap 'rm -rf "$tmp_dir"' EXIT
 readonly testlog="$tmp_dir/test.log"
+export TEST_PREMATURE_EXIT_FILE="$tmp_dir/premature_exit"
 
 return_code=0
 "$(rlocation "$executable")" 2>&1 | tee -i "$testlog" || return_code=$?
@@ -46,6 +48,16 @@ return_code=0
 # verify expected return code
 if [[ "$return_code" -ne $expected_return_code ]]; then
   echo "Fail: return code was $return_code but expected $expected_return_code"
+  exit 1
+fi
+
+# verify whether the premature exit file was left behind
+premature_exit=false
+if [[ -e "$TEST_PREMATURE_EXIT_FILE" ]]; then
+  premature_exit=true
+fi
+if [[ "$premature_exit" != "$expected_premature_exit" ]]; then
+  echo "Fail: premature exit was $premature_exit but expected $expected_premature_exit"
   exit 1
 fi
 

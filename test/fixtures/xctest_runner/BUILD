@@ -38,6 +38,12 @@ swift_test(
 )
 
 swift_test(
+    name = "ExitingUnitTests",
+    srcs = ["ExitingUnitTests.swift"],
+    tags = FIXTURE_TAGS,
+)
+
+swift_test(
     name = "EmptyUnitTests",
     tags = FIXTURE_TAGS,
 )
@@ -93,6 +99,12 @@ swift_test(
 swift_test(
     name = "EmptySwiftTestingSuite",
     srcs = ["EmptySwiftTestingSuite.swift"],
+    tags = FIXTURE_TAGS,
+)
+
+swift_test(
+    name = "ExitingSwiftTestingTests",
+    srcs = ["ExitingSwiftTestingTests.swift"],
     tags = FIXTURE_TAGS,
 )
 
