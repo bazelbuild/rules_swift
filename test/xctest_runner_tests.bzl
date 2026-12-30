@@ -94,6 +94,41 @@ def xctest_runner_test_suite(name, tags = []):
         target_under_test = "//test/fixtures/xctest_runner:FailingSwiftTestingTests",
     )
 
+    swift_shell_test(
+        name = "{}_deletes_premature_exit_file".format(name),
+        expected_return_code = 0,
+        expected_logs = [
+            "Executed 3 tests, with 0 failures",
+        ],
+        not_expected_logs = [_NO_TESTS_DISCOVERED],
+        tags = all_tags,
+        target_under_test = "//test/fixtures/xctest_runner:PassingUnitTests",
+    )
+
+    swift_shell_test(
+        name = "{}_premature_exit".format(name),
+        expected_premature_exit = True,
+        expected_return_code = 0,
+        expected_logs = [
+            "testExit.* started",
+        ],
+        not_expected_logs = [_NO_TESTS_DISCOVERED],
+        tags = all_tags,
+        target_under_test = "//test/fixtures/xctest_runner:ExitingUnitTests",
+    )
+
+    swift_shell_test(
+        name = "{}_swift_testing_premature_exit".format(name),
+        expected_premature_exit = True,
+        expected_return_code = 0,
+        expected_logs = [
+            "A test that ends the process.* started",
+        ],
+        not_expected_logs = [_NO_TESTS_DISCOVERED],
+        tags = all_tags,
+        target_under_test = "//test/fixtures/xctest_runner:ExitingSwiftTestingTests",
+    )
+
     native.test_suite(
         name = name,
         tags = all_tags,

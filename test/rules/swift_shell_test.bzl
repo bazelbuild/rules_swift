@@ -43,6 +43,7 @@ def _swift_shell_test_impl(ctx):
         substitutions = {
             "%executable%": ctx.workspace_name + "/" + test_executable.short_path,
             "%expected_logs%": shell.array_literal(ctx.attr.expected_logs),
+            "%expected_premature_exit%": str(ctx.attr.expected_premature_exit).lower(),
             "%expected_return_code%": str(ctx.attr.expected_return_code),
             "%not_expected_logs%": shell.array_literal(ctx.attr.not_expected_logs),
         },
@@ -66,6 +67,9 @@ swift_shell_test = rule(
         "expected_logs": attr.string_list(
             mandatory = False,
             doc = "Logs that are expected to be emitted",
+        ),
+        "expected_premature_exit": attr.bool(
+            doc = "Whether the target under test should leave the premature exit file behind",
         ),
         "expected_return_code": attr.int(
             doc = "The expected return code from the target under test",

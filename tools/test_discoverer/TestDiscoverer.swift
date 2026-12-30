@@ -116,6 +116,13 @@ struct TestDiscoverer: ParsableCommand {
       @main
       struct Main {
         static func main() {
+          let prematureExitFile: PrematureExitFile
+          do {
+            prematureExitFile = try PrematureExitFile()
+          } catch {
+            print("Fatal error writing the premature exit file: \\(error)")
+            exit(1)
+          }
           do {
             try XCTestRunner.run(__allDiscoveredXCTests())
           } catch {
@@ -127,6 +134,12 @@ struct TestDiscoverer: ParsableCommand {
               try await SwiftTestingRunner.run()
             } catch {
               print("Fatal error running swift-testing tests: \\(error)")
+              exit(1)
+            }
+            do {
+              try prematureExitFile.delete()
+            } catch {
+              print("Fatal error deleting the premature exit file: \\(error)")
               exit(1)
             }
             let recorder = XUnitTestRecorder.shared
