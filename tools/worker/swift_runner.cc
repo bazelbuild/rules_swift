@@ -42,6 +42,30 @@
 #include "tools/worker/output_file_map.h"
 #include "tools/worker/pcm_hermetic_runner.h"
 
+std::string QuoteForResponseFile(const std::string& arg) {
+  std::string result = "\"";
+#if defined(_WIN32)
+  size_t backslashes = 0;
+  for (auto ch : arg) {
+    if (ch == '"') {
+      result.append(backslashes + 1, '\\');
+    }
+    backslashes = ch == '\\' ? backslashes + 1 : 0;
+    result.push_back(ch);
+  }
+  result.append(backslashes, '\\');
+#else
+  for (auto ch : arg) {
+    if (ch == '"' || ch == '\\') {
+      result.push_back('\\');
+    }
+    result.push_back(ch);
+  }
+#endif
+  result.push_back('"');
+  return result;
+}
+
 bool ArgumentEnablesWMO(const std::string& arg) {
   return arg == "-wmo" || arg == "-whole-module-optimization" ||
          arg == "-force-single-frontend-invocation";
@@ -55,9 +79,17 @@ using namespace bazel_rules_swift;
 // A leading -frontend is passed outside the response file by
 // ArgsWithResponseFile because some swift-driver versions select the invocation
 // mode before expanding response files.
+//
+// Returns null and prints an error to `stderr_stream` if the file could not be
+// created or written completely, for example because the disk is full.
 static std::unique_ptr<TempFile> WriteResponseFile(
-    const std::vector<std::string>& args) {
+    const std::vector<std::string>& args, std::ostream& stderr_stream) {
   auto response_file = TempFile::Create("swiftc_params.XXXXXX");
+  if (!response_file) {
+    stderr_stream << "swift_worker: Could not create a response file in the "
+                     "temporary directory\n";
+    return nullptr;
+  }
   std::ofstream response_file_stream(response_file->GetPath());
 
   auto it = args.begin();
@@ -69,17 +101,15 @@ static std::unique_ptr<TempFile> WriteResponseFile(
     // When Clang/Swift write out a response file to communicate from driver to
     // frontend, they just quote every argument to be safe; we duplicate that
     // instead of trying to be "smarter" and only quoting when necessary.
-    response_file_stream << '"';
-    for (auto ch : arg) {
-      if (ch == '"' || ch == '\\') {
-        response_file_stream << '\\';
-      }
-      response_file_stream << ch;
-    }
-    response_file_stream << "\"\n";
+    response_file_stream << QuoteForResponseFile(arg) << '\n';
   }
 
   response_file_stream.close();
+  if (!response_file_stream) {
+    stderr_stream << "swift_worker: Could not write response file "
+                  << response_file->GetPath() << "\n";
+    return nullptr;
+  }
   return response_file;
 }
 
@@ -421,7 +451,10 @@ int SpawnJob(const std::vector<std::string>& tool_args,
              std::ostream* stderr_stream, bool stdout_to_stderr) {
   std::vector<std::string> spawn_args(tool_args);
   if (SupportsResponseFileInvocation(args)) {
-    auto response_file = WriteResponseFile(args);
+    auto response_file = WriteResponseFile(args, *stderr_stream);
+    if (!response_file) {
+      return EXIT_FAILURE;
+    }
     spawn_args = ArgsWithResponseFile(tool_args, args, *response_file);
     return RunSubProcess(spawn_args, env, stderr_stream, stdout_to_stderr);
   }
@@ -544,7 +577,10 @@ int SwiftRunner::Run(std::ostream* stderr_stream, bool stdout_to_stderr) {
   }
 
   if (hermetic_pcm_) {
-    auto response_file = WriteResponseFile(args_);
+    auto response_file = WriteResponseFile(args_, *stderr_stream);
+    if (!response_file) {
+      return EXIT_FAILURE;
+    }
     std::vector<std::string> spawn_args =
         ArgsWithResponseFile(tool_args_, args_, *response_file);
     exit_code = RunHermeticPcm(spawn_args, &job_env_, stderr_stream);
