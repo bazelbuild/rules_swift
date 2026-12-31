@@ -25,6 +25,9 @@ exports_files([
     "usr/bin/swift-format",
 ])
 
+### Clang runtimes that callers link themselves. Xcode ships no libFuzzer. ###
+exports_files(glob(["usr/lib/clang/*/lib/**"]))
+
 ### Tools referenced by Swift SDK cross-compilation repositories. ###
 
 exports_files([
