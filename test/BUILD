@@ -27,6 +27,7 @@ load(":mainattr_tests.bzl", "mainattr_test_suite")
 load(":mixed_language_tests.bzl", "mixed_language_test_suite")
 load(":module_cache_settings_tests.bzl", "module_cache_settings_test_suite")
 load(":module_interface_tests.bzl", "module_interface_test_suite")
+load(":module_map_tests.bzl", "module_map_test_suite")
 load(":module_mapping_tests.bzl", "module_mapping_test_suite")
 load(":output_file_map_tests.bzl", "output_file_map_test_suite")
 load(":package_interface_tests.bzl", "package_interface_test_suite")
@@ -118,6 +119,8 @@ mixed_language_test_suite(name = "mixed_language")
 module_cache_settings_test_suite(name = "module_cache_settings")
 
 module_interface_test_suite(name = "module_interface")
+
+module_map_test_suite(name = "module_map")
 
 module_mapping_test_suite(name = "module_mapping")
 
